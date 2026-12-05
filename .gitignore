@@ -5,3 +5,7 @@ __pycache__/
 venv/
 *.egg-info/
 risultati/
+
+# Solo sul PC, non su GitHub: le parti per giocare una partita intera contro le IA
+play.py
+tm_sim/gui/play_box.py

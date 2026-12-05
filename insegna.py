@@ -4,17 +4,21 @@ Uso (dalla cartella del progetto):
     python insegna.py                 # 20 mani iniziali
     python insegna.py --mani 5        # quante mani
     python insegna.py --elenco        # le lezioni salvate e le accoppiate
+    python insegna.py --forte "Earth Catapult"            # senza mano: carta fortissima
+    python insegna.py --coppia "Earth Catapult + Point Luna"   # senza mano: accoppiata
     python learn.py                   # poi learn.py mette alla prova le tue accoppiate
 
 Per ogni mano vedi, come al tavolo, 2 corporazioni (C1, C2), 4 preludi (P1-P4)
 e 10 carte (1-10). Scegli corporazione, 2 preludi e le carte da comprare; poi
 vedi cosa avrebbe fatto il bot. Infine indichi le ACCOPPIATE che ti hanno fatto
-scegliere così, per esempio:
+scegliere così e gli elementi FORTISSIMI DA SOLI, tutto sulla stessa riga:
     C1+3      la corporazione C1 con la carta 3
     3+7       la carta 3 con la carta 7
     P2+5      il preludio P2 con la carta 5
-Se non ne indichi, il programma ne deduce alcune: ogni carta che compri tu e il
-bot no, insieme alla corporazione che hai scelto (con meno fiducia).
+    4         la carta 4 è fortissima da sola (anche senza accoppiate)
+    C2  P1    la corporazione C2, il preludio P1: fortissimi da soli
+Se non indichi niente, il programma deduce alcune accoppiate: ogni carta che
+compri tu e il bot no, insieme alla corporazione che hai scelto (con meno fiducia).
 
 Le lezioni si salvano dopo ogni mano in risultati/insegnamenti.json: puoi
 interrompere con q e riprendere quando vuoi (le mani già fatte non tornano).
@@ -27,12 +31,23 @@ import argparse
 import sys
 from pathlib import Path
 
-from play import describe_corporation
+from tm_sim.describe import describe_corporation
 from tm_sim.actions import CARD_PRICE
 from tm_sim.bots import RuleBot
-from tm_sim.card_power import find_nearest_corrections, LEARN_FOLDER
+from tm_sim.card_power import resolve_corrections
 from tm_sim.game import Game, Phase, Setup
-from tm_sim.teaching import TEACH_FILE, hypotheses, load_lessons, make_lesson, pair_key, save_lessons
+from tm_sim.teaching import (
+    STRONG_HINT,
+    TEACH_FILE,
+    direct_lesson,
+    find_name,
+    hypotheses,
+    load_lessons,
+    make_lesson,
+    pair_key,
+    save_lessons,
+    strong_items,
+)
 
 FIRST_SEED = 900_000       # le mani delle lezioni: sempre le stesse, in ordine
 HUMAN, OTHER = "Tu", "Avversario"
@@ -73,15 +88,20 @@ def bot_choice(game: Game, corrections: str | None) -> dict:
             "carte": [c.name for c in me.hand]}
 
 
-def parse_pairs(text: str, labels: dict[str, str]) -> list[str] | None:
-    """"C1+3 3+7" -> ["EcoLine + Fish", ...]; None se qualcosa non va."""
-    pairs = []
+def parse_reasons(text: str, labels: dict[str, str]) -> tuple[list[str], list[str]] | None:
+    """"C1+3 3+7 4 P2" -> (accoppiate, elementi forti da soli); None se qualcosa non va."""
+    pairs, strong = [], []
     for token in text.replace(",", " ").split():
         left, plus, right = token.upper().partition("+")
-        if not plus or left not in labels or right not in labels or left == right:
+        if not plus:
+            if left not in labels:
+                return None
+            strong.append(labels[left])
+            continue
+        if left not in labels or right not in labels or left == right:
             return None
         pairs.append(pair_key(labels[left], labels[right]))
-    return pairs
+    return pairs, strong
 
 
 def teach_hand(seed: int, n_players: int, number: int, total: int,
@@ -132,21 +152,56 @@ def teach_hand(seed: int, n_players: int, number: int, total: int,
     if not only_mine and not only_bot and mine["corporazione"] == bot["corporazione"]:
         print("  Stesse scelte!")
 
-    print("\nQuali ACCOPPIATE ti hanno fatto scegliere così? Usa C1/C2, P1-P4 e i numeri delle")
-    print("carte, per esempio: C1+3 3+7 P2+5   (invio = nessuna, le deduco dalle differenze)")
+    print("\nPerché? Indica le ACCOPPIATE (C1+3, 3+7, P2+5...) e/o gli elementi FORTISSIMI DA")
+    print("SOLI (3, C1, P2...), tutto sulla stessa riga. Esempio: C1+3 3+7 4 P2")
+    print("(invio = niente, deduco le accoppiate dalle differenze con il bot)")
     while True:
-        pairs = parse_pairs(ask(""), labels)
-        if pairs is not None:
+        reasons = parse_reasons(ask(""), labels)
+        if reasons is not None:
             break
-        print("Non ho capito: scrivi coppie come C1+3 o 3+7, separate da spazi")
+        print("Non ho capito: coppie come C1+3 o 3+7, singoli come 4, C2 o P1, separati da spazi")
+    pairs, strong = reasons
     for key in pairs:
         print(f"  Accoppiata: {key}")
+    for name in strong:
+        print(f"  Fortissima da sola: {name}")
     offer = {"corporazioni": [c.name for c in corps], "preludi": [p.name for p in preludes],
              "carte": [c.name for c in cards]}
-    lesson = make_lesson(seed, offer, mine, bot, pairs)
+    lesson = make_lesson(seed, offer, mine, bot, pairs, strong)
     if not pairs and lesson["coppie_dedotte"]:
         print("  Dedotte: " + ", ".join(lesson["coppie_dedotte"]))
     return lesson
+
+
+def resolve(text: str) -> str:
+    name, similar = find_name(text)
+    if name is None:
+        hint = f" Forse: {', '.join(similar)}?" if similar else ""
+        raise SystemExit(f"Non conosco \"{text}\".{hint}")
+    return name
+
+
+def teach_directly(path: Path, strong_texts: list[str], pair_texts: list[str]) -> None:
+    """--forte / --coppia: lezioni senza mano."""
+    strong = [resolve(t) for t in strong_texts]
+    pairs = []
+    for text in pair_texts:
+        left, plus, right = text.partition("+")
+        if not plus:
+            raise SystemExit(f"Un'accoppiata si scrive con il +: \"{text}\"")
+        a, b = resolve(left), resolve(right)
+        if a == b:
+            raise SystemExit(f"Un'accoppiata vuole due elementi diversi: \"{text}\"")
+        pairs.append(pair_key(a, b))
+    lessons = load_lessons(path)
+    lessons.append(direct_lesson(lessons, strong, pairs))
+    save_lessons(lessons, path)
+    for name in strong:
+        print(f"Fortissima da sola: {name}  (learn.py la fa partire da almeno {STRONG_HINT:+.0f} PV "
+              f"sopra la stima delle regole, poi decidono le partite)")
+    for key in pairs:
+        print(f"Accoppiata da verificare: {key}")
+    print(f"Salvato in {path}. Ora lancia learn.py.")
 
 
 def show_lessons(path: Path) -> None:
@@ -157,12 +212,21 @@ def show_lessons(path: Path) -> None:
     print(f"{len(lessons)} lezioni in {path}")
     for lesson in lessons:
         mine = lesson["scelta"]
+        if not mine["corporazione"]:
+            told = [f"forte: {n}" for n in lesson.get("forti", [])] + lesson.get("coppie", [])
+            print(f"  {lesson['seed']} (senza mano): {', '.join(told)}")
+            continue
         print(f"  seed {lesson['seed']}: {mine['corporazione']} + {', '.join(mine['preludi'])}; "
               f"carte: {', '.join(mine['carte']) or 'nessuna'}")
     hints = hypotheses(lessons)
     print(f"\nAccoppiate da mettere alla prova con learn.py ({len(hints)}), con la fiducia iniziale:")
     for key, value in sorted(hints.items(), key=lambda kv: (-kv[1], kv[0])):
         print(f"  {value:+.1f} PV  {key}")
+    strong = strong_items(lessons)
+    if strong:
+        print(f"\nFortissimi da soli ({len(strong)}): spinta di {STRONG_HINT:+.0f} PV a lezione")
+        for name, times in sorted(strong.items(), key=lambda kv: (-kv[1], kv[0])):
+            print(f"  {name}" + (f"  (in {times} lezioni)" if times > 1 else ""))
 
 
 def main() -> None:
@@ -172,16 +236,26 @@ def main() -> None:
                         help="giocatori al tavolo (cambia solo le carte distribuite)")
     parser.add_argument("--file", default=str(TEACH_FILE), help="dove salvare le lezioni")
     parser.add_argument("--elenco", action="store_true", help="mostra le lezioni salvate ed esci")
+    parser.add_argument("--forte", action="append", default=[], metavar="NOME",
+                        help="senza mano: una carta, un preludio o una corporazione fortissimi da "
+                             "soli (si può ripetere)")
+    parser.add_argument("--coppia", action="append", default=[], metavar="\"A + B\"",
+                        help="senza mano: un'accoppiata da verificare (si può ripetere)")
     args = parser.parse_args()
     path = Path(args.file)
     if args.elenco:
         show_lessons(path)
         return
+    if args.forte or args.coppia:
+        teach_directly(path, args.forte, args.coppia)
+        return
 
     lessons = load_lessons(path)
     done = {lesson["seed"] for lesson in lessons}
-    found = find_nearest_corrections(args.giocatori, LEARN_FOLDER / "draft")
-    corrections = str(found) if found else None
+    try:        # il bot più recente (prima quello imparato a mani forzate, se c'è)
+        corrections = str(resolve_corrections("ultime", args.giocatori, True))
+    except SystemExit:
+        corrections = None
     print(f"Lezioni già salvate: {len(lessons)}. Ora {args.mani} mani nuove (q per uscire).")
     seed = FIRST_SEED
     taught = 0

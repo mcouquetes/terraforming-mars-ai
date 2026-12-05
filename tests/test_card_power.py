@@ -109,3 +109,91 @@ def test_find_corrections_prefers_progress_then_shipped_then_nearest(tmp_path, m
     assert card_power.find_corrections(2, learned).parent == learned       # i progressi vincono
     assert card_power.find_corrections(4, learned) is None
     assert card_power.find_nearest_corrections(4, learned) == card_power.latest_file(2, learned)
+
+
+def test_phases_find_a_card_that_is_good_early_and_bad_late():
+    """Dati finti: A vale +6 giocata all'inizio e -6 alla fine; B vale +2 sempre."""
+    import random
+    from tm_sim.card_power import PHASE_NAMES, PlayerRecord, fit, phase_of
+    rng = random.Random(1)
+    records = []
+    for g in range(3000):
+        for seat in (1, 2):
+            cards, phases, score = [], [], 50 + rng.gauss(0, 3)
+            for name in ("A", "B", "C", "D"):
+                if rng.random() < 0.5:
+                    k = rng.randrange(len(PHASE_NAMES))
+                    cards.append(name)
+                    phases.append(k)
+                    score += {"A": (6, 2, -2, -6)[k], "B": 2}.get(name, 0)
+            records.append(PlayerRecord(f"g{g}", seat, "", [], cards, score, phases=phases))
+    table = fit(records)
+    corrections = table.corrections()
+    by_phase = table.phase_corrections()
+    a = [corrections["A"] + d for d in by_phase["A"]]
+    b = [corrections["B"] + d for d in by_phase["B"]]
+    assert a[0] - a[3] > 8 and a[0] > a[1] > a[2] > a[3]       # (la regressione è prudente)
+    assert max(b) - min(b) < 1.0
+    assert abs(sum(by_phase["A"])) < 0.5          # il valore generale è la media delle fasi
+    assert phase_of(1) == 0 and phase_of(3) == 1 and phase_of(5) == 2 and phase_of(9) == 3
+
+
+def test_phases_are_saved_and_used_by_the_bot(tmp_path):
+    from tm_sim.bots import RuleBot, load_phase_corrections
+    from tm_sim.card_power import PlayerRecord, fit
+    from tm_sim.game import Game, Setup
+    records = [PlayerRecord(f"g{g}", s, "", [], ["Fish"], 50.0 + s + g % 3, phases=[g % 4])
+               for g in range(40) for s in (1, 2)]
+    table = fit(records)
+    paths = table.save(tmp_path)
+    assert any(p.name == "potenza_carte_per_fase.csv" for p in paths)
+    phases = load_phase_corrections(paths[0])
+    assert len(phases["Fish"]) == 4
+    game = Game(["A", "B"], seed=1, setup=Setup.STANDARD)
+    bot = RuleBot(1, phase_power={"Fish": [3.0, 0.0, 0.0, -3.0]})
+    assert bot.correction(game, "Fish") > 0                  # generazione 1: inizio
+    game.state.generation = 7
+    assert bot.correction(game, "Fish") < 0                  # generazione 7: fine
+    assert RuleBot(1).correction(game, "Fish") == 0.0
+
+
+def test_phase_weight_zero_switches_phases_off():
+    from tm_sim.bots import RuleBot
+    from tm_sim.game import Game, Setup
+    game = Game(["A", "B"], seed=1, setup=Setup.STANDARD)
+    assert RuleBot(1, phase_power={"Fish": [3.0, 0, 0, 0]}, phase_weight=0).correction(game, "Fish") == 0.0
+    assert RuleBot(1, phase_power={"Fish": [3.0, 0, 0, 0]}).correction(game, "Fish") > 0.0
+
+
+def test_latest_corrections_are_the_newest_file(tmp_path):
+    """"ultime" = il file salvato per ultimo, a mani forzate o in partite normali."""
+    import os
+    from tm_sim.card_power import FORCED_FOLDER, latest_file, newest_learned
+    forced = latest_file(5, tmp_path / FORCED_FOLDER / "draft")
+    normal = latest_file(5, tmp_path / "draft")
+    for path in (forced, normal):
+        path.parent.mkdir(parents=True)
+        path.write_text("{}", encoding="utf-8")
+    os.utime(forced, (1000, 1000))
+    os.utime(normal, (2000, 2000))
+    assert newest_learned(5, True, tmp_path) == normal
+    os.utime(forced, (3000, 3000))
+    assert newest_learned(5, True, tmp_path) == forced
+    assert newest_learned(4, True, tmp_path) is None
+
+
+def test_corporation_margins_compare_them_with_each_other():
+    """Ognuno ha sempre una corporazione: il margine non deve gonfiarsi per questo."""
+    import random
+    from tm_sim.card_power import PlayerRecord, fit
+    rng = random.Random(8)
+    corps = ["K1", "K2", "K3", "K4"]
+    records = []
+    for g in range(3000):
+        for seat in (1, 2):
+            corp = rng.choice(corps)
+            score = 50 + rng.gauss(0, 3) + (2.0 if corp == "K1" else 0.0)
+            records.append(PlayerRecord(f"g{g}", seat, corp, [], [], score, 50.0))
+    entries = {e.name: e for e in fit(records).entries}
+    k1, k2 = entries["K1"], entries["K2"]
+    assert k1.margin < 0.4 and k1.power - k2.power > 1.0    # ~3000 partite per corporazione

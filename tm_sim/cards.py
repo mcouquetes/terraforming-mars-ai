@@ -243,6 +243,33 @@ def pay_with_metals(player: Player, cost: int, rules: PaymentRules = STANDARD_PA
                    titanium=titanium, microbes=used_microbes)
 
 
+def pay_exact(player: Player, cost: int, rules: PaymentRules, steel: int, titanium: int,
+              can_use_steel: bool, can_use_titanium: bool, microbes: int = 0,
+              microbe_value: int = 2) -> Payment | None:
+    """Pagare `cost` M€ con ESATTAMENTE quell'acciaio e quel titanio (il resto in M€,
+    o calore con Helion). None se non si può: metallo non permesso o che non hai,
+    soldi che non bastano, oppure metallo inutile (anche togliendo un'unità il
+    costo sarebbe già coperto: il regolamento non dà resto, è solo uno spreco)."""
+    if steel < 0 or titanium < 0:
+        return None
+    if (steel and not can_use_steel) or (titanium and not can_use_titanium):
+        return None
+    if steel > player.resources[Resource.STEEL] or titanium > player.resources[Resource.TITANIUM]:
+        return None
+    used_microbes = min(microbes, cost // microbe_value)
+    remaining = cost - used_microbes * microbe_value
+    metals = steel * rules.steel_value + titanium * rules.titanium_value
+    if steel and metals - rules.steel_value >= remaining:
+        return None
+    if titanium and metals - rules.titanium_value >= remaining:
+        return None
+    rest = pay_megacredits(player, max(0, remaining - metals), rules)
+    if rest is None:
+        return None
+    return Payment(megacredits=rest.megacredits, heat=rest.heat, steel=steel, titanium=titanium,
+                   microbes=used_microbes)
+
+
 @dataclass
 class CardAction:
     """L'azione di una carta blu: si può usare una volta per generazione.

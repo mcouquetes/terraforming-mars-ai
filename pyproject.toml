@@ -10,7 +10,7 @@ readme = "README.md"
 # Licenza: GPL-3.0-or-later, vedi il file LICENSE.
 authors = [{name = "mcouquetes"}]
 requires-python = ">=3.10"
-dependencies = ["numpy"]       # per la regressione della potenza delle carte (learn.py)
+dependencies = ["numpy", "scikit-learn"]   # regressione (learn.py) e funzione di valore (valore.py)
 
 [project.optional-dependencies]
 dev = ["pytest"]
@@ -20,9 +20,12 @@ Repository = "https://github.com/mcouquetes/terraforming-mars-ai"
 
 # Quali parti sono codice: il pacchetto tm_sim, gli strumenti e i programmi da lanciare.
 [tool.setuptools]
-packages = ["tm_sim", "tools"]
-py-modules = ["play", "simulate", "learn", "insegna"]
+packages = ["tm_sim", "tm_sim.gui", "tools"]
+py-modules = ["simulate", "learn", "learn_piani", "insegna", "gioca", "valore", "mani_campione"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.setuptools.package-data]
+tm_sim = ["temi.json"]

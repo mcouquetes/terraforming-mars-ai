@@ -1,0 +1,387 @@
+{
+ "descrizione": "Temi di gioco segnati da Marco (pagina «Temi di gioco: carte chiave», 1 dicembre 2026). chiave = carta chiave del tema (★), si = utile nel tema (✓), no = non c'entra (✕). coppie: 2 = coppia molto forte (★), 1 = buona (✓).",
+ "temi": {
+  "scienza": {
+   "titolo": "Scienza / pescare carte",
+   "chiave": [
+    "Research Outpost",
+    "Viral Enhancers"
+   ],
+   "si": [
+    "Research",
+    "Invention Contest",
+    "Biolab",
+    "Restricted Area",
+    "AI Central",
+    "Interstellar Colony Ship",
+    "Quantum Extractor",
+    "Anti-Gravity Technology",
+    "Mass Converter",
+    "Olympus Conference",
+    "Mars University",
+    "Technology Demonstration",
+    "Martian Survey",
+    "Development Center",
+    "Lagrange Observatory",
+    "Io Research Outpost",
+    "Gene Repair",
+    "Research Network",
+    "Search For Life",
+    "Inventors' Guild",
+    "Standard Technology",
+    "Artificial Photosynthesis",
+    "Medical Lab",
+    "Trans-Neptune Probe",
+    "Advanced Alloys"
+   ],
+   "no": [
+    "Inventrix",
+    "Physics Complex",
+    "Large Convoy",
+    "Fusion Power",
+    "Regolith Eaters",
+    "GHG Producing Bacteria",
+    "Solar Wind Power",
+    "Special Design",
+    "Adaptation Technology"
+   ],
+   "nota": ""
+  },
+  "giove": {
+   "titolo": "Giove",
+   "chiave": [
+    "Methane From Titan"
+   ],
+   "si": [
+    "Saturn Systems",
+    "Io Mining Industries",
+    "Ganymede Colony",
+    "Terraforming Ganymede",
+    "Water Import From Europa",
+    "Callisto Penal Mines",
+    "Asteroid Mining",
+    "Asteroid Mining Consortium",
+    "Miranda Resort",
+    "Colonizer Training Camp",
+    "Vesta Shipyard",
+    "Galilean Mining",
+    "Io Research Outpost"
+   ],
+   "no": [
+    "Beam From A Thorium Asteroid"
+   ],
+   "nota": ""
+  },
+  "terra": {
+   "titolo": "Terra",
+   "chiave": [
+    "Point Luna",
+    "Earth Catapult",
+    "Pets",
+    "Imported Hydrogen",
+    "Sponsors",
+    "Allied Bank",
+    "Business Empire"
+   ],
+   "si": [
+    "Teractor",
+    "Cartel",
+    "Earth Office",
+    "Immigration Shuttles",
+    "Large Convoy",
+    "Space Hotels",
+    "Acquired Company",
+    "Miranda Resort"
+   ],
+   "no": [
+    "Interstellar Colony Ship",
+    "Nuclear Zone",
+    "Business Contacts",
+    "Investment Loan",
+    "Bribed Committee",
+    "Media Archives",
+    "Imported GHG",
+    "Lunar Beam",
+    "Olympus Conference",
+    "Import of Advanced GHG"
+   ],
+   "nota": ""
+  },
+  "piante": {
+   "titolo": "Piante / foreste",
+   "chiave": [
+    "EcoLine",
+    "Experimental Forest",
+    "Mangrove",
+    "Arctic Algae",
+    "Greenhouses",
+    "Ecological Zone"
+   ],
+   "si": [
+    "Kelp Farming",
+    "Trees",
+    "Farming",
+    "Nitrophilic Moss",
+    "Protected Valley",
+    "Plantation",
+    "Algae",
+    "Bushes",
+    "Grass",
+    "Biosphere Support",
+    "Tundra Farming",
+    "Eos Chasma National Park",
+    "Lichen",
+    "Adapted Lichen",
+    "Ecology Experts",
+    "Moss",
+    "Heather",
+    "Methane From Titan",
+    "Designed Microorganisms"
+   ],
+   "no": [
+    "Dome Farming",
+    "Advanced Ecosystems",
+    "Magnetic Field Generators",
+    "Cloud Seeding",
+    "Noctis Farming"
+   ],
+   "nota": ""
+  },
+  "città": {
+   "titolo": "Città / plancia",
+   "chiave": [
+    "Tharsis Republic",
+    "Open City",
+    "Immigrant City",
+    "Early Settlement",
+    "Cupola City",
+    "Noctis City",
+    "Self-Sufficient Settlement",
+    "Research Outpost",
+    "Capital"
+   ],
+   "si": [
+    "Domed Crater",
+    "Urbanized Area"
+   ],
+   "no": [
+    "Corporate Stronghold",
+    "Lava Tube Settlement",
+    "Phobos Space Haven",
+    "Ganymede Colony",
+    "Immigration Shuttles",
+    "Underground City"
+   ],
+   "nota": "Research Outpost una delle carte più forti in assoluto!"
+  },
+  "calore": {
+   "titolo": "Calore / energia",
+   "chiave": [
+    "Helion",
+    "Soletta"
+   ],
+   "si": [
+    "Lunar Beam",
+    "Beam From A Thorium Asteroid",
+    "Fusion Power",
+    "Giant Space Mirror",
+    "Nuclear Power",
+    "Tectonic Stress Power",
+    "GHG Factories",
+    "Mohole Area",
+    "Deep Well Heating"
+   ],
+   "no": [
+    "Thorgate",
+    "Mass Converter",
+    "Quantum Extractor",
+    "Power Generation",
+    "Great Dam"
+   ],
+   "nota": ""
+  },
+  "animali": {
+   "titolo": "Animali / microbi (punti sulle carte)",
+   "chiave": [
+    "Birds",
+    "Pets",
+    "Livestock",
+    "Fish",
+    "Predators",
+    "Viral Enhancers",
+    "Imported Nitrogen",
+    "Imported Hydrogen"
+   ],
+   "si": [
+    "Small Animals",
+    "Ecological Zone",
+    "Herbivores",
+    "Ants",
+    "Decomposers",
+    "Regolith Eaters",
+    "Psychrophiles"
+   ],
+   "no": [
+    "Tardigrades",
+    "GHG Producing Bacteria",
+    "Aerobraked Ammonia Asteroid",
+    "Nitrite Reducing Bacteria"
+   ],
+   "nota": ""
+  },
+  "spazio": {
+   "titolo": "Spazio / titanio",
+   "chiave": [
+    "Deimos Down",
+    "Giant Ice Asteroid",
+    "Large Convoy",
+    "Ice Asteroid",
+    "Imported Hydrogen",
+    "Space Station",
+    "Satellites",
+    "Advanced Alloys",
+    "Optimal Aerobraking"
+   ],
+   "si": [
+    "Saturn Systems",
+    "Phobos Space Haven",
+    "Space Elevator",
+    "Orbital Construction Yard",
+    "Io Mining Industries",
+    "Galilean Mining",
+    "Asteroid Mining",
+    "Asteroid Mining Consortium",
+    "Io Research Outpost",
+    "Immigration Shuttles",
+    "Vesta Shipyard",
+    "Fuel Factory",
+    "Nitrogen-Rich Asteroid",
+    "Comet",
+    "Big Asteroid",
+    "Security Fleet",
+    "Lagrange Observatory",
+    "Shuttles",
+    "Asteroid",
+    "Convoy From Europa",
+    "Technology Demonstration",
+    "Towing A Comet"
+   ],
+   "no": [
+    "PhoboLog",
+    "Titanium Mine",
+    "Strip Mine",
+    "Metals Company",
+    "Toll Station",
+    "Soletta",
+    "Space Hotels",
+    "Aerobraked Ammonia Asteroid",
+    "Interstellar Colony Ship",
+    "Trans-Neptune Probe",
+    "Imported Nitrogen",
+    "Giant Space Mirror",
+    "Import of Advanced GHG",
+    "Solar Wind Power",
+    "Imported GHG",
+    "Space Mirrors"
+   ],
+   "nota": ""
+  },
+  "edifici": {
+   "titolo": "Edifici / acciaio",
+   "chiave": [
+    "Mining Guild",
+    "Advanced Alloys"
+   ],
+   "si": [
+    "Robinson Industries",
+    "Underground City",
+    "Strip Mine",
+    "Mining Operations",
+    "Building Industries",
+    "House Printing",
+    "Mine"
+   ],
+   "no": [
+    "Metals Company",
+    "Mohole Excavation",
+    "Martian Industries",
+    "Great Escarpment Consortium"
+   ],
+   "nota": ""
+  },
+  "terraformazione": {
+   "titolo": "Terraformazione (ruolo)",
+   "chiave": [
+    "United Nations Mars Initiative",
+    "Giant Ice Asteroid",
+    "Comet",
+    "Ice Asteroid",
+    "Great Aquifer",
+    "UNMI Contractor",
+    "Magnetic Field Generators",
+    "Towing A Comet",
+    "Smelting Plant",
+    "Big Asteroid"
+   ],
+   "si": [
+    "Huge Asteroid",
+    "Nitrogen-Rich Asteroid",
+    "Large Convoy",
+    "Polar Industries",
+    "Lava Flows",
+    "Rad-Chem Factory",
+    "Black Polar Dust",
+    "Artificial Lake",
+    "Nuclear Zone",
+    "Release of Inert Gases",
+    "Subterranean Reservoir",
+    "Convoy From Europa",
+    "Nitrogen Shipment",
+    "Flooding",
+    "Bribed Committee",
+    "Deep Well Heating",
+    "Magnetic Field Dome",
+    "Asteroid",
+    "Mining Expedition"
+   ],
+   "no": [
+    "Helion",
+    "Lake Marineris",
+    "Deimos Down",
+    "Imported Hydrogen",
+    "Strip Mine",
+    "Ice Cap Melting",
+    "Aquifer Turbines",
+    "Permafrost Extraction",
+    "Imported Nitrogen",
+    "Metal-Rich Asteroid"
+   ],
+   "nota": ""
+  }
+ },
+ "coppie": {
+  "scienza+città": 2,
+  "città+spazio": 1,
+  "città+edifici": 1,
+  "piante+città": 2,
+  "piante+animali": 1,
+  "piante+spazio": 1,
+  "terra+spazio": 1,
+  "giove+terra": 1,
+  "giove+spazio": 2,
+  "piante+edifici": 1,
+  "città+calore": 1,
+  "scienza+piante": 1,
+  "scienza+animali": 1,
+  "scienza+spazio": 1,
+  "scienza+edifici": 1,
+  "calore+spazio": 1,
+  "calore+edifici": 1,
+  "piante+terraformazione": 2,
+  "calore+terraformazione": 2,
+  "terra+città": 2,
+  "città+animali": 1,
+  "giove+terraformazione": 2,
+  "spazio+terraformazione": 2
+ }
+}
