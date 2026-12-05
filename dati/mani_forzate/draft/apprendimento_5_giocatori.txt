@@ -1,0 +1,72 @@
+=== Round 1: 50000 partite in 3576 s, 250000 giocatori registrati in tutto
+  Errore medio delle stime del bot sulle carte: 1.10 PV
+  Più sopravvalutate:  Underground Detonations (-6.7), Soletta (-6.4), Aquifer Pumping (-6.0), Steelworks (-5.4)
+  Più sottovalutate:   Arctic Algae (+4.9), Domed Crater (+3.3), Immigrant City (+2.9), Corporate Stronghold (+2.9)
+  Verifica, bot con le correzioni contro bot di base: vittorie 28.7% ± 2.3, scarto +1.86 ± 0.36 punti (meglio)
+  Salvati: risultati\apprendimento\mani_forzate\draft\5_giocatori\round_1\correzioni.json, risultati\apprendimento\mani_forzate\draft\5_giocatori\round_1\potenza_carte.csv, risultati\apprendimento\mani_forzate\draft\5_giocatori\round_1\mano_iniziale\correzioni.json, risultati\apprendimento\mani_forzate\draft\5_giocatori\round_1\mano_iniziale\potenza_carte.csv
+
+CLASSIFICA DELLE MANI INIZIALI (mani forzate): quanto vale RICEVERE all'inizio
+questa corporazione, questo preludio o questa carta, rispetto alla media.
+
+CORPORAZIONI (potenza in punti rispetto alla media, giocate almeno 0 volte)
+  nome                              giocata  potenza  margine  correzione
+  Tharsis Republic                    14578    +2.89    ±0.56       +8.99
+  Saturn Systems                      14744    +2.46    ±0.56       -0.54
+  Cheung Shing MARS                   14680    +2.02    ±0.56       -2.65
+  EcoLine                             14774    +1.57    ±0.56       -4.49
+  Teractor                            14643    +1.07    ±0.56       -6.32
+  CrediCor                            14706    +0.84    ±0.56       -4.45
+  Interplanetary Cinematics           14754    +0.73    ±0.56       +4.03
+  Valley Trust                        14766    +0.36    ±0.56       -1.79
+  Helion                              14694    +0.11    ±0.56       -3.32
+  Inventrix                           14509    -0.78    ±0.56       +1.39
+  Vitor                               14690    -0.97    ±0.56       -1.05
+  Thorgate                            14749    -1.04    ±0.56       -5.41
+  PhoboLog                            14595    -1.07    ±0.70      +12.07
+  Point Luna                          14758    -1.59    ±0.56       -0.97
+  Mining Guild                        14694    -1.73    ±0.56       +2.80
+  Robinson Industries                 14809    -2.02    ±0.56       -1.31
+  United Nations Mars Initiative      14857    -2.79    ±0.56       +3.18
+
+PRELUDI (potenza in punti rispetto alla media, giocate almeno 2500 volte)
+  nome                              giocata  potenza  margine  correzione
+  UNMI Contractor                     14259    +1.59    ±0.39       -0.77
+  Experimental Forest                 14353    +1.33    ±0.39       +2.73
+  Mining Operations                   14170    +1.22    ±0.39       +0.72
+  Smelting Plant                      14221    +1.12    ±0.39       +0.39
+  Metals Company                      14237    +1.03    ±0.39       -1.78
+  ...
+  Power Generation                    14365    -1.17    ±0.39       -1.11
+  Io Research Outpost                 14207    -1.25    ±0.39       +0.47
+  Society Support                     14221    -1.32    ±0.39       -3.13
+  Research Network                    14397    -1.35    ±0.39       +2.11
+  Ecology Experts                     14463    -1.68    ±0.39       -0.65
+
+CARTE NELLA MANO INIZIALE (potenza in punti rispetto alla media, giocate almeno 2500 volte)
+  nome                              giocata  potenza  margine  correzione
+  Kelp Farming                        11731    +1.73    ±0.18      -14.44
+  Research Outpost                    11460    +1.63    ±0.18       +1.78
+  Protected Valley                    11827    +1.57    ±0.18       +0.19
+  Mining Rights                       11656    +1.33    ±0.18       +2.43
+  Nuclear Zone                        11712    +1.28    ±0.18       +1.68
+  Natural Preserve                    11718    +1.22    ±0.18       +2.39
+  Mangrove                            11545    +1.15    ±0.18       +1.06
+  Giant Ice Asteroid                  11566    +1.11    ±0.18       -2.25
+  Domed Crater                        11545    +1.10    ±0.18       +0.40
+  Designed Microorganisms             11522    +1.06    ±0.18       -3.80
+  ...
+  Water Splitting Plant               11491    -1.42    ±0.18       +0.02
+  Water Import From Europa            11570    -1.44    ±0.18       -5.95
+  Security Fleet                      11627    -1.50    ±0.18       -0.81
+  Physics Complex                     11117    -1.53    ±0.18       +2.15
+  Business Network                    11148    -1.59    ±0.18       +1.85
+  Ironworks                           11270    -1.83    ±0.18       +0.30
+  Underground Detonations             11597    -1.91    ±0.18      -17.23
+  Ore Processor                       11216    -2.06    ±0.18       +0.20
+  Steelworks                          11130    -2.10    ±0.18       +0.41
+  Aquifer Pumping                     11575    -2.46    ±0.18      -13.36
+
+(la colonna 'correzione' di questa classifica non si usa: le correzioni del bot si imparano sulle carte giocate)
+
+'potenza' = punti in più (o in meno) rispetto a una carta media, a parità di contesto.
+Se il margine è più grande della potenza, la carta non si distingue dalla media.

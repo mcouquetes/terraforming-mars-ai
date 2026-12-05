@@ -1,7 +1,13 @@
 """Test della scelta del pagamento, dei riconoscimenti da difendere e della vendita di brevetti."""
 
 from tm_sim import heuristics as h
-from tm_sim.actions import PAY_NO_METALS, PAY_NO_STEEL, PAY_NO_TITANIUM, Action, ActionType
+from tm_sim.actions import (
+    PAY_NO_METALS,
+    Action,
+    ActionType,
+    exact_metals,
+    parse_metals,
+)
 from tm_sim.bots import RuleBot
 from tm_sim.card_list import CARDS_BY_NAME
 from tm_sim.game import Game
@@ -32,11 +38,13 @@ def near_the_end(game: Game) -> None:
 
 # --- Scelta del pagamento ---------------------------------------------------
 
-def test_building_card_can_be_paid_with_or_without_steel():
+def test_building_card_can_be_paid_with_any_amount_of_steel():
     game, alice = new_game(hand=("Mine",))
     alice.resources[MC], alice.resources[STEEL] = 10, 2
-    assert {a.payment for a in plays(game, "Mine")} == {None, PAY_NO_METALS}
-    game.apply(Action(ActionType.PLAY_CARD, "Mine", payment=PAY_NO_METALS))
+    # Mine costa 4: 2 acciaio (il solito), 1 acciaio + 2 M€, oppure 4 M€.
+    assert [a.payment for a in plays(game, "Mine")] == [None, exact_metals(1, 0),
+                                                         exact_metals(0, 0)]
+    game.apply(Action(ActionType.PLAY_CARD, "Mine", payment=exact_metals(0, 0)))
     assert alice.resources[STEEL] == 2 and alice.resources[MC] == 6
 
 
@@ -58,19 +66,86 @@ def test_no_choice_without_metals_or_without_enough_money():
 def test_card_with_both_tags_offers_every_combination():
     game, alice = new_game(hand=("Space Elevator",))
     alice.resources[MC], alice.resources[STEEL], alice.resources[TITANIUM] = 30, 3, 3
-    assert {a.payment for a in plays(game, "Space Elevator")} == {
-        None, PAY_NO_METALS, PAY_NO_STEEL, PAY_NO_TITANIUM}
-    game.apply(Action(ActionType.PLAY_CARD, "Space Elevator", payment=PAY_NO_TITANIUM))
+    payments = [a.payment for a in plays(game, "Space Elevator")]
+    assert payments[0] is None and len(payments) == 16          # 4 × 4 combinazioni
+    assert {exact_metals(0, 0), exact_metals(3, 0), exact_metals(0, 3)} <= set(payments)
+    assert exact_metals(3, 3) not in payments                   # è già il modo solito (None)
+    game.apply(Action(ActionType.PLAY_CARD, "Space Elevator", payment=exact_metals(3, 0)))
     assert alice.resources[TITANIUM] == 3 and alice.resources[STEEL] == 0
 
 
-def test_card_actions_can_be_paid_without_metals():
+def test_card_actions_can_be_paid_with_any_amount_of_metal():
     game, alice = new_game(in_play=("Aquifer Pumping",))
     alice.resources[MC], alice.resources[STEEL] = 20, 4
     options = {a.payment for a in game.legal_actions() if a.card == "Aquifer Pumping"}
-    assert options == {None, PAY_NO_METALS}
-    game.apply(Action(ActionType.CARD_ACTION, "Aquifer Pumping", target="0", payment=PAY_NO_METALS))
+    assert options == {None, exact_metals(3, 0), exact_metals(2, 0), exact_metals(1, 0),
+                       exact_metals(0, 0)}
+    game.apply(Action(ActionType.CARD_ACTION, "Aquifer Pumping", target="0",
+                      payment=exact_metals(0, 0)))
     assert alice.resources[STEEL] == 4 and alice.resources[MC] == 12
+
+
+# --- Pagamento esatto: quanto acciaio e quanto titanio ----------------------
+
+def options_for(game: Game, action: Action) -> list[tuple[int, int, int]]:
+    """(M€, acciaio, titanio) di ogni modo di pagare."""
+    return [(p.megacredits, p.steel, p.titanium) for _, p in game.metal_payment_options(action)]
+
+
+def test_bots_get_every_amount_too():
+    game, alice = new_game(hand=("Space Station",))
+    alice.resources[MC], alice.resources[TITANIUM] = 20, 3
+    assert [a.payment for a in plays(game, "Space Station")] == [
+        None, exact_metals(0, 2), exact_metals(0, 1), exact_metals(0, 0)]
+
+
+def test_every_amount_of_titanium_can_be_chosen():
+    # Il caso del regolamento: costa 10, ho 3 titanio → 1+3, 4+2, 7+1 oppure 10.
+    game, alice = new_game(hand=("Space Station",))
+    alice.resources[MC], alice.resources[TITANIUM] = 20, 3
+    play = Action(ActionType.PLAY_CARD, "Space Station")
+    assert options_for(game, play) == [(1, 0, 3), (4, 0, 2), (7, 0, 1), (10, 0, 0)]
+    game.apply(Action(ActionType.PLAY_CARD, "Space Station", payment=exact_metals(0, 1)))
+    assert alice.resources[TITANIUM] == 2 and alice.resources[MC] == 13
+
+
+def test_exact_payment_skips_useless_metal_and_what_you_cannot_afford():
+    game, alice = new_game(hand=("Space Station",))
+    alice.resources[MC], alice.resources[TITANIUM] = 2, 5
+    # Con 2 M€ servono almeno 3 titanio (9 + 1 M€); 4 titanio (12) coprono tutto,
+    # 5 sarebbero uno spreco: anche senza il quinto il costo è già pagato.
+    assert options_for(game, Action(ActionType.PLAY_CARD, "Space Station")) == [
+        (0, 0, 4), (1, 0, 3)]
+    try:
+        game.apply(Action(ActionType.PLAY_CARD, "Space Station", payment=exact_metals(0, 5)))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("5 titanio per una carta da 10 non è una mossa legale")
+
+
+def test_steel_and_titanium_together():
+    game, alice = new_game(hand=("Space Elevator",))        # 27, edificio + spazio
+    alice.resources[MC], alice.resources[STEEL], alice.resources[TITANIUM] = 30, 2, 2
+    options = options_for(game, Action(ActionType.PLAY_CARD, "Space Elevator"))
+    assert options[0] == (17, 2, 2) and options[-1] == (27, 0, 0) and len(options) == 9
+    game.apply(Action(ActionType.PLAY_CARD, "Space Elevator", payment=exact_metals(1, 2)))
+    assert (alice.resources[MC], alice.resources[STEEL], alice.resources[TITANIUM]) == (11, 1, 0)
+
+
+def test_exact_payment_for_card_actions():
+    game, alice = new_game(in_play=("Aquifer Pumping",))     # azione: 8 M€, acciaio sì
+    alice.resources[MC], alice.resources[STEEL] = 20, 4
+    base = Action(ActionType.CARD_ACTION, "Aquifer Pumping", target="0")
+    assert options_for(game, base) == [(0, 4, 0), (2, 3, 0), (4, 2, 0), (6, 1, 0), (8, 0, 0)]
+    game.apply(Action(ActionType.CARD_ACTION, "Aquifer Pumping", target="0",
+                      payment=exact_metals(1, 0)))
+    assert alice.resources[STEEL] == 3 and alice.resources[MC] == 14
+
+
+def test_parse_metals():
+    assert parse_metals(exact_metals(2, 3)) == (2, 3)
+    assert parse_metals(None) is None and parse_metals(PAY_NO_METALS) is None
 
 
 # --- Riconoscimenti da difendere --------------------------------------------
@@ -108,7 +183,7 @@ def test_bot_keeps_steel_to_win_miner():
     game.state.players[1].resources[STEEL] = 1
     bot = RuleBot(1)
     paid_with_steel = Action(ActionType.PLAY_CARD, "Mine")
-    kept_steel = Action(ActionType.PLAY_CARD, "Mine", payment=PAY_NO_METALS)
+    kept_steel = Action(ActionType.PLAY_CARD, "Mine", payment=exact_metals(0, 0))
     assert bot.score(game, alice, kept_steel) > bot.score(game, alice, paid_with_steel)
 
 

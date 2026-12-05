@@ -14,6 +14,7 @@ from tm_sim import heuristics as h
 from tm_sim.actions import CARD_PRICE, HEAT_PER_TEMPERATURE, STANDARD_PROJECT_COST, Action, ActionType
 from tm_sim.board import TileType
 from tm_sim.card_data import PRELUDE_CARDS
+from tm_sim.card_power import phase_of
 from tm_sim.card_list import CARDS_BY_NAME
 from tm_sim.corporations import CORPORATIONS_BY_NAME
 from tm_sim.game import UNPLAYABLE_PRELUDE_BONUS, Game
@@ -36,11 +37,34 @@ def load_pairs(path: str | Path) -> dict[str, float]:
     return {name: float(v) for name, v in data.get("coppie", {}).items()}
 
 
+def load_phase_corrections(path: str | Path) -> dict[str, list[float]]:
+    """Gli scostamenti per fase imparati da learn.py: carta -> [inizio, presto, metà, fine] (PV)."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {name: [float(x) for x in v] for name, v in data.get("correzioni_fase", {}).items()}
+
+
 def corrections_potential_weight(path: str | Path) -> float | None:
     """Con quale peso del potenziale sono state imparate (None = file vecchio, quindi 0)."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     return data.get("potential_weight")
 
+
+
+def top_candidates(ranked: list, k: int, per_move: int = 2) -> list:
+    """Le prime k mosse di una lista ordinata, ma al massimo `per_move` modi di pagare
+    la stessa mossa (stessa carta o azione): con tanto acciaio o titanio i modi di
+    pagare una carta possono essere decine e riempirebbero da soli le candidate."""
+    result, seen = [], {}
+    for action in ranked:
+        key = (action.type, action.card, action.target, action.option, action.space,
+               action.cards)
+        if seen.get(key, 0) >= per_move:
+            continue
+        seen[key] = seen.get(key, 0) + 1
+        result.append(action)
+        if len(result) == k:
+            break
+    return result
 
 class Bot:
     """Classe base: definisce la forma che ogni bot deve avere."""
@@ -129,7 +153,9 @@ class RuleBot(Bot):
                  potential_patience: float = h.POTENTIAL_PATIENCE,
                  card_power: dict[str, float] | str | None = None, power_weight: float = 1.0,
                  potential_weight: float | None = None, joint_buying: bool = True,
-                 setup_package: bool = False, pair_power: dict[str, float] | None = None):
+                 setup_package: bool = False, pair_power: dict[str, float] | None = None,
+                 starting_hand_bonus: float = 0.0,
+                 phase_power: dict[str, list[float]] | None = None, phase_weight: float = 1.0):
         # Il caso serve solo a scegliere tra mosse con lo stesso punteggio.
         self.rng = random.Random(seed)
         # Si può spegnere la corsa ai traguardi per misurare quanto aiuta.
@@ -158,6 +184,8 @@ class RuleBot(Bot):
             file_weight = corrections_potential_weight(card_power)
             if pair_power is None:
                 pair_power = load_pairs(card_power)
+            if phase_power is None:
+                phase_power = load_phase_corrections(card_power)
             card_power = load_corrections(card_power)
         self.corrections: dict[str, float] = card_power or {}
         # Accoppiate (tm_sim/teaching.py): "A + B" -> PV in più se giocate insieme.
@@ -168,6 +196,11 @@ class RuleBot(Bot):
             if value:
                 self.pairs.setdefault(a, []).append((b, value))
                 self.pairs.setdefault(b, []).append((a, value))
+        # Scostamenti per fase (learn.py): la stessa carta può valere di più giocata
+        # presto e di meno alla fine, o il contrario. Vedi card_power.PHASE_NAMES.
+        # phase_weight = 0 le spegne (per misurare con un test A/B quanto aiutano).
+        self.phases: dict[str, list[float]] = (phase_power or {}) if phase_weight else {}
+        self.phase_weight = phase_weight
         self.power_weight = power_weight
         # Peso del POTENZIALE nel valore delle carte: 0,4 = 60% valore effettivo +
         # 40% "quanto può dare se sfruttata bene" (vedi heuristics.Outlook).
@@ -185,6 +218,10 @@ class RuleBot(Bot):
         # Misurato (3000 partite a specchio): -0,23 ± 0,37 punti, cioè non aiuta
         # ancora (le stime del pacchetto sono rumorose). Spento, resta come opzione.
         self.setup_package = setup_package
+        # Mani forzate: bonus (M€) per giocare una carta della mano iniziale. Il bot
+        # è "fortemente consigliato" di usarle tutte, ma non obbligato: se una carta
+        # vale più di 0 solo grazie al bonus, la gioca; se è un disastro, no.
+        self.starting_hand_bonus = starting_hand_bonus
         self._plans: dict[tuple, tuple] = {}
 
     def choose(self, game: Game, actions: list[Action]) -> Action:
@@ -208,6 +245,10 @@ class RuleBot(Bot):
         value = 0.0
         if self.corrections:
             value = self.power_weight * self.corrections.get(name, 0.0) * h.vp_value(game)
+        if self.phases and name in self.phases:
+            # La fase in cui siamo: si gioca (o si compra per giocarla) adesso.
+            value += (self.power_weight * self.phase_weight
+                      * self.phases[name][phase_of(game.state.generation)] * h.vp_value(game))
         if player is not None and name in self.pairs:
             value += self.pair_bonus(game, player, name, extra)
         return value
@@ -290,6 +331,9 @@ class RuleBot(Bot):
         self._base_hand = list(me.hand)
         money = me.resources[Resource.MEGACREDITS]
         affordable = money // CARD_PRICE
+        # Regola "almeno N carte all'inizio" (Game.min_start_cards): si tengono le
+        # migliori anche se non convengono, finché non si arriva al minimo.
+        least = min(sim._start_minimum(), affordable, len(offered))
         context = list(offered)
         chosen: list = []
         total = 0.0
@@ -303,7 +347,7 @@ class RuleBot(Bot):
                 for card in ranked[:affordable]:
                     crowded = max(0, len(self._base_hand) + len(new) - self.HAND_LIMIT)
                     gain = values[card.name] - crowded * self.HAND_PENALTY
-                    if gain <= 0:
+                    if gain <= 0 and len(new) >= least:
                         break
                     new.append(card)
                     total += gain
@@ -478,6 +522,8 @@ class RuleBot(Bot):
         if t is ActionType.PLAY_CARD:
             card = CARDS_BY_NAME[action.card]
             bonus = self.correction(game, card.name, player)
+            if self.starting_hand_bonus and card.name in player.starting_hand:
+                bonus += self.starting_hand_bonus
             wait = h.combo_wait_value(game, player, card, self.combo_patience, self.combo_hope)
             wait += self.potential_patience * h.potential_gain(game, player, card)
             if not self.smart_payment:      # come prima: paga sempre con i metalli

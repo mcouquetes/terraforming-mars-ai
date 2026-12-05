@@ -1,0 +1,268 @@
+﻿tipo,nome,giocata,potenza_pv,margine,correzione_pv
+carta,Open City,8412.0,3.1,0.11,1.93
+carta,Domed Crater,10215.0,2.89,0.1,3.26
+carta,Capital,12282.0,2.67,0.09,2.0
+carta,Arctic Algae,4691.0,2.67,0.15,4.94
+carta,Anti-Gravity Technology,709.0,2.41,0.38,-0.98
+carta,Giant Ice Asteroid,24247.0,1.99,0.07,0.89
+carta,Mangrove,33323.0,1.97,0.06,1.19
+carta,Kelp Farming,31123.0,1.89,0.06,0.46
+carta,Protected Valley,30677.0,1.73,0.06,1.55
+carta,Cupola City,11967.0,1.72,0.09,2.69
+carta,Farming,16100.0,1.72,0.08,0.61
+carta,Noctis City,14128.0,1.64,0.09,2.51
+carta,Immigrant City,6883.0,1.61,0.12,2.95
+carta,Urbanized Area,11253.0,1.5,0.1,1.77
+carta,Advanced Ecosystems,8302.0,1.44,0.11,0.46
+carta,Lake Marineris,32647.0,1.44,0.06,0.02
+carta,Deimos Down,27355.0,1.43,0.06,1.03
+carta,Interstellar Colony Ship,1268.0,1.42,0.28,0.02
+carta,Large Convoy,22390.0,1.37,0.07,-0.81
+carta,Underground City,5242.0,1.36,0.14,2.67
+carta,Terraforming Ganymede,18804.0,1.27,0.08,-0.88
+carta,Plantation,11997.0,1.21,0.09,1.7
+carta,Trees,22906.0,1.15,0.07,0.53
+carta,Designed Microorganisms,17140.0,1.07,0.08,-0.14
+carta,Magnetic Field Generators,8946.0,1.03,0.11,0.75
+carta,Methane From Titan,26992.0,0.99,0.06,-1.66
+carta,Natural Preserve,17344.0,0.95,0.08,1.69
+carta,Corporate Stronghold,8798.0,0.91,0.11,2.94
+carta,Tundra Farming,27263.0,0.91,0.06,0.15
+carta,Nitrogen-Rich Asteroid,30295.0,0.81,0.06,-0.52
+carta,Gene Repair,13221.0,0.81,0.09,0.52
+carta,Nuclear Zone,21441.0,0.8,0.07,1.3
+carta,Research Outpost,25686.0,0.78,0.06,0.63
+carta,Towing A Comet,20686.0,0.77,0.07,1.19
+carta,Mass Converter,3945.0,0.72,0.17,-2.06
+carta,Eos Chasma National Park,24188.0,0.71,0.07,0.72
+carta,Mohole Area,26056.0,0.71,0.06,-2.59
+carta,Mining Area,16502.0,0.68,0.08,1.18
+carta,Bushes,23781.0,0.66,0.07,0.51
+carta,Breathing Filters,13899.0,0.65,0.09,0.78
+carta,Comet,19473.0,0.65,0.07,1.32
+carta,Fish,12157.0,0.65,0.09,0.37
+carta,Lava Flows,19477.0,0.64,0.07,1.05
+carta,Noctis Farming,32002.0,0.64,0.06,1.02
+carta,Mining Rights,20637.0,0.62,0.07,1.89
+carta,Imported Hydrogen,25414.0,0.59,0.06,0.81
+carta,Imported Nitrogen,19738.0,0.57,0.07,-0.1
+carta,Big Asteroid,22950.0,0.55,0.07,0.93
+carta,Rad-Chem Factory,29788.0,0.54,0.06,0.85
+carta,Lava Tube Settlement,10118.0,0.52,0.1,1.83
+carta,Cloud Seeding,14376.0,0.51,0.08,0.28
+carta,Algae,20312.0,0.51,0.07,0.58
+carta,Strip Mine,13801.0,0.5,0.09,-0.36
+carta,Ice Asteroid,17179.0,0.5,0.08,1.25
+carta,Toll Station,32951.0,0.5,0.06,-1.05
+carta,Medical Lab,31233.0,0.5,0.06,0.8
+carta,Artificial Lake,19244.0,0.49,0.07,1.19
+carta,Phobos Space Haven,42450.0,0.48,0.05,-1.3
+carta,Io Mining Industries,9687.0,0.45,0.11,-0.99
+carta,Ecological Zone,16254.0,0.44,0.08,0.94
+carta,Commercial District,24083.0,0.41,0.07,0.34
+carta,ArchaeBacteria,17944.0,0.34,0.08,0.28
+carta,Ganymede Colony,18096.0,0.34,0.08,-0.47
+carta,Birds,11068.0,0.32,0.1,0.23
+carta,Robotic Workforce,22598.0,0.32,0.07,-1.06
+carta,Greenhouses,28378.0,0.3,0.06,1.63
+carta,Asteroid Mining Consortium,17112.0,0.3,0.08,0.29
+carta,Nitrophilic Moss,17997.0,0.28,0.08,-0.43
+carta,Deep Well Heating,26492.0,0.26,0.06,0.52
+carta,Local Heat Trapping,12325.0,0.24,0.09,1.22
+carta,Tropical Resort,11241.0,0.22,0.1,0.9
+carta,Windmills,28392.0,0.21,0.06,0.73
+carta,Permafrost Extraction,18474.0,0.2,0.07,1.17
+carta,Mine,29847.0,0.19,0.06,0.7
+carta,Fusion Power,12945.0,0.18,0.09,-0.06
+carta,Magnetic Field Dome,17715.0,0.18,0.08,1.31
+carta,Grass,16813.0,0.18,0.08,0.94
+carta,Lightning Harvest,13835.0,0.18,0.09,0.45
+carta,Colonizer Training Camp,12599.0,0.14,0.09,1.27
+carta,Building Industries,21396.0,0.12,0.07,0.96
+carta,House Printing,27392.0,0.12,0.06,0.86
+carta,Research,18614.0,0.11,0.08,0.91
+carta,Release of Inert Gases,36429.0,0.09,0.05,0.32
+carta,Rover Construction,33400.0,0.08,0.05,0.81
+carta,Black Polar Dust,24229.0,0.06,0.07,-1.27
+carta,GHG Factories,21405.0,0.06,0.07,-2.26
+carta,Power Plant,24964.0,0.06,0.06,0.63
+carta,Livestock,8536.0,0.03,0.11,-0.32
+carta,Rad-Suits,25361.0,0.02,0.06,0.74
+carta,Insects,15193.0,0.02,0.08,0.47
+carta,Miranda Resort,24737.0,0.02,0.07,0.23
+carta,Asteroid,20177.0,0.01,0.07,1.01
+carta,Titanium Mine,31430.0,0.01,0.06,0.32
+carta,Great Dam,29196.0,0.0,0.06,0.46
+carta,Soil Factory,14618.0,0.0,0.08,1.38
+carta,Heather,24995.0,-0.01,0.06,0.71
+carta,Zeppelins,19146.0,-0.02,0.07,0.45
+carta,Space Hotels,16696.0,-0.02,0.08,-0.8
+carta,Subterranean Reservoir,12940.0,-0.03,0.09,1.18
+carta,Industrial Microbes,21937.0,-0.04,0.07,0.4
+carta,Psychrophiles,14344.0,-0.05,0.08,0.03
+carta,CEO's Favorite Project,11533.0,-0.07,0.09,0.94
+carta,Callisto Penal Mines,20059.0,-0.07,0.07,0.08
+carta,Peroxide Power,19083.0,-0.08,0.07,0.4
+carta,Quantum Extractor,3855.0,-0.08,0.17,-2.12
+carta,Carbonate Processing,23549.0,-0.09,0.07,-1.13
+carta,Lichen,19383.0,-0.09,0.07,0.5
+carta,Mineral Deposit,19251.0,-0.11,0.07,0.99
+carta,Moss,20530.0,-0.12,0.07,0.5
+carta,Ice Cap Melting,24547.0,-0.12,0.06,0.9
+carta,Cartel,25354.0,-0.12,0.06,-0.19
+carta,Geothermal Power,21222.0,-0.12,0.07,0.07
+carta,Trans-Neptune Probe,17189.0,-0.13,0.08,1.21
+carta,Media Archives,22940.0,-0.13,0.07,0.77
+carta,Beam From A Thorium Asteroid,8833.0,-0.15,0.11,-3.57
+carta,Wave Power,23293.0,-0.15,0.07,0.53
+carta,Mars University,36158.0,-0.16,0.05,0.01
+carta,SF Memorial,20825.0,-0.16,0.07,0.97
+carta,Predators,2897.0,-0.16,0.19,0.11
+carta,Electro Catapult,8716.0,-0.17,0.11,1.33
+carta,Solar Power,19573.0,-0.17,0.07,0.72
+carta,Investment Loan,20722.0,-0.18,0.07,1.15
+carta,Adapted Lichen,15507.0,-0.18,0.08,0.63
+carta,Lagrange Observatory,16198.0,-0.19,0.08,0.88
+carta,Small Animals,28955.0,-0.21,0.06,0.5
+carta,Asteroid Mining,19468.0,-0.22,0.07,-0.74
+carta,Nuclear Power,14169.0,-0.23,0.09,0.28
+carta,Olympus Conference,32457.0,-0.23,0.06,0.17
+carta,Earth Office,26013.0,-0.23,0.06,-0.2
+carta,Vesta Shipyard,23464.0,-0.24,0.07,0.25
+carta,Fuel Factory,24255.0,-0.25,0.07,0.4
+carta,Immigration Shuttles,20292.0,-0.25,0.07,-1.58
+carta,Convoy From Europa,14066.0,-0.25,0.08,0.99
+carta,Shuttles,12030.0,-0.25,0.09,0.88
+carta,Acquired Company,22353.0,-0.26,0.07,-0.45
+carta,Bribed Committee,25695.0,-0.26,0.06,0.38
+carta,Solar Wind Power,20244.0,-0.27,0.07,0.61
+carta,Sponsors,27851.0,-0.28,0.06,0.04
+carta,Tectonic Stress Power,15006.0,-0.28,0.08,-0.43
+carta,Hired Raiders,16615.0,-0.29,0.08,1.39
+carta,Mining Expedition,15987.0,-0.3,0.08,0.81
+carta,Aerobraked Ammonia Asteroid,17360.0,-0.33,0.08,-3.0
+carta,Fueled Generators,15528.0,-0.34,0.08,0.88
+carta,Flooding,15471.0,-0.35,0.08,0.76
+carta,Pets,32780.0,-0.35,0.06,-1.09
+carta,Imported GHG,26913.0,-0.37,0.06,0.1
+carta,Industrial Center,24991.0,-0.37,0.06,0.09
+carta,Viral Enhancers,10900.0,-0.37,0.1,1.21
+carta,Earth Catapult,23544.0,-0.38,0.07,-1.77
+carta,Giant Space Mirror,16904.0,-0.39,0.08,-1.36
+carta,Space Elevator,29853.0,-0.39,0.06,-0.65
+carta,Food Factory,21593.0,-0.39,0.07,0.5
+carta,Equatorial Magnetizer,28273.0,-0.4,0.06,0.33
+carta,Dust Seals,11903.0,-0.41,0.09,1.05
+carta,Indentured Workers,13597.0,-0.43,0.09,-0.54
+carta,Tardigrades,18522.0,-0.44,0.07,0.81
+carta,Worms,11148.0,-0.46,0.1,0.44
+carta,Great Escarpment Consortium,12884.0,-0.47,0.09,0.51
+carta,Import of Advanced GHG,25743.0,-0.48,0.06,-1.12
+carta,Power Supply Consortium,11876.0,-0.51,0.09,0.28
+carta,Ants,5468.0,-0.53,0.14,1.23
+carta,Soletta,10980.0,-0.55,0.1,-6.41
+carta,Technology Demonstration,18540.0,-0.56,0.07,0.91
+carta,Virus,16517.0,-0.56,0.08,1.21
+carta,Satellites,24396.0,-0.57,0.07,0.09
+carta,Space Station,14691.0,-0.59,0.08,0.6
+carta,Extreme-Cold Fungus,7192.0,-0.6,0.12,1.4
+carta,AI Central,2680.0,-0.6,0.2,-0.0
+carta,Biomass Combustors,19298.0,-0.61,0.07,0.44
+carta,Martian Survey,10890.0,-0.62,0.1,1.11
+carta,Heat Trappers,17843.0,-0.63,0.08,0.17
+carta,Adaptation Technology,9197.0,-0.63,0.1,0.18
+carta,Invention Contest,18840.0,-0.64,0.07,0.57
+carta,Micro-Mills,25384.0,-0.64,0.06,-0.12
+carta,Artificial Photosynthesis,10971.0,-0.65,0.1,0.75
+carta,Nitrite Reducing Bacteria,32182.0,-0.65,0.06,-2.91
+carta,Caretaker Contract,8616.0,-0.66,0.11,0.85
+carta,Restricted Area,5965.0,-0.68,0.13,1.56
+carta,Sabotage,16870.0,-0.68,0.08,0.95
+carta,Lunar Beam,18118.0,-0.69,0.08,-2.01
+carta,Energy Tapping,15255.0,-0.73,0.08,-0.06
+carta,Search For Life,29808.0,-0.77,0.06,-1.28
+carta,Energy Saving,10461.0,-0.82,0.1,-1.09
+carta,Water Import From Europa,16330.0,-0.84,0.08,-1.77
+carta,Insulation,9950.0,-0.88,0.1,1.07
+carta,Symbiotic Fungus,14082.0,-0.89,0.08,0.55
+carta,Decomposers,34794.0,-0.9,0.05,-0.64
+carta,Protected Habitats,6838.0,-0.9,0.12,2.03
+carta,Business Contacts,19061.0,-0.93,0.07,0.37
+carta,Media Group,21111.0,-0.96,0.07,0.02
+carta,Land Claim,16903.0,-0.96,0.08,0.75
+carta,Research Coordination,7651.0,-0.96,0.12,1.29
+carta,Security Fleet,29364.0,-0.98,0.06,-1.23
+carta,Optimal Aerobraking,18225.0,-1.04,0.07,0.36
+carta,Power Grid,5568.0,-1.04,0.14,-1.15
+carta,Power Infrastructure,13942.0,-1.09,0.08,0.77
+carta,Standard Technology,19103.0,-1.1,0.07,0.01
+carta,Advanced Alloys,10622.0,-1.12,0.1,0.09
+carta,Herbivores,15083.0,-1.16,0.08,-0.61
+carta,GHG Producing Bacteria,23909.0,-1.18,0.07,-2.78
+carta,Space Mirrors,16184.0,-1.21,0.08,0.09
+carta,Physics Complex,24646.0,-1.31,0.07,-2.41
+carta,Hackers,9438.0,-1.35,0.1,0.61
+carta,Special Design,10128.0,-1.36,0.1,0.77
+carta,Development Center,9084.0,-1.43,0.11,0.68
+carta,Water Splitting Plant,23235.0,-1.46,0.07,-4.0
+carta,Regolith Eaters,24875.0,-1.54,0.07,-4.98
+carta,Martian Rails,5296.0,-1.66,0.14,1.7
+carta,Underground Detonations,24673.0,-1.71,0.07,-6.69
+carta,Ironworks,25036.0,-1.72,0.07,-4.43
+carta,Inventors' Guild,8261.0,-1.99,0.11,0.05
+carta,Ore Processor,23675.0,-2.02,0.07,-5.04
+carta,Aquifer Pumping,24133.0,-2.08,0.07,-6.03
+carta,Steelworks,22567.0,-2.18,0.07,-5.45
+carta,Business Network,9029.0,-2.24,0.11,-0.32
+preludio,Early Settlement,14676.0,1.37,0.14,2.81
+preludio,UNMI Contractor,15319.0,1.36,0.14,-0.54
+preludio,Huge Asteroid,12325.0,0.95,0.14,0.72
+preludio,Experimental Forest,14499.0,0.91,0.14,2.26
+preludio,Smelting Plant,14799.0,0.88,0.14,0.81
+preludio,Great Aquifer,14543.0,0.78,0.14,1.24
+preludio,Nitrogen Shipment,14951.0,0.74,0.13,-0.41
+preludio,Mining Operations,14642.0,0.71,0.14,0.69
+preludio,Metals Company,15238.0,0.54,0.14,-1.31
+preludio,Dome Farming,14858.0,0.5,0.14,-0.42
+preludio,Polar Industries,15225.0,0.4,0.14,-1.94
+preludio,Self-Sufficient Settlement,14497.0,0.38,0.14,2.66
+preludio,Metal-Rich Asteroid,14543.0,0.34,0.14,1.4
+preludio,Supply Drop,14625.0,0.15,0.14,1.68
+preludio,Biosphere Support,14665.0,0.12,0.14,0.71
+preludio,Aquifer Turbines,12161.0,0.01,0.14,-0.86
+preludio,Martian Industries,14701.0,0.01,0.13,0.28
+preludio,Allied Bank,14923.0,-0.01,0.14,-1.3
+preludio,Mohole Excavation,15472.0,-0.02,0.14,-2.52
+preludio,Business Empire,13102.0,-0.04,0.14,-2.59
+preludio,Biofuels,14610.0,-0.05,0.14,-0.57
+preludio,Biolab,14385.0,-0.05,0.14,1.08
+preludio,Mohole,15378.0,-0.34,0.14,-3.25
+preludio,Galilean Mining,12504.0,-0.39,0.15,-0.19
+preludio,Power Generation,14639.0,-0.47,0.14,-2.22
+preludio,Orbital Construction Yard,14505.0,-0.48,0.14,0.38
+preludio,Acquired Space Agency,14413.0,-0.54,0.14,1.91
+preludio,Donation,14613.0,-0.58,0.13,1.35
+preludio,Supplier,14464.0,-0.65,0.14,-0.8
+preludio,Society Support,14880.0,-0.66,0.14,-1.38
+preludio,Loan,14249.0,-0.87,0.14,2.37
+preludio,Io Research Outpost,14251.0,-1.24,0.14,0.96
+preludio,Ecology Experts,14556.0,-1.25,0.14,-1.17
+preludio,Eccentric Sponsor,14164.0,-1.31,0.14,-3.52
+preludio,Research Network,14404.0,-1.37,0.14,1.96
+corporazione,Tharsis Republic,14578.0,2.97,0.49,7.77
+corporazione,EcoLine,14774.0,2.34,0.49,-4.55
+corporazione,Saturn Systems,14744.0,2.17,0.49,-1.27
+corporazione,Cheung Shing MARS,14680.0,1.13,0.49,-3.58
+corporazione,Interplanetary Cinematics,14754.0,0.61,0.49,1.16
+corporazione,Teractor,14643.0,0.55,0.49,-2.2
+corporazione,CrediCor,14706.0,0.48,0.49,0.27
+corporazione,Helion,14694.0,-0.11,0.49,-5.16
+corporazione,PhoboLog,14595.0,-0.53,0.49,0.31
+corporazione,Thorgate,14749.0,-0.54,0.49,-2.76
+corporazione,Inventrix,14509.0,-0.79,0.49,0.47
+corporazione,Mining Guild,14694.0,-1.02,0.49,2.29
+corporazione,Vitor,14690.0,-1.07,0.49,1.76
+corporazione,Valley Trust,14766.0,-1.28,0.5,2.76
+corporazione,Point Luna,14758.0,-1.38,0.49,-1.81
+corporazione,Robinson Industries,14809.0,-1.57,0.49,1.57
+corporazione,United Nations Mars Initiative,14857.0,-1.92,0.49,2.97

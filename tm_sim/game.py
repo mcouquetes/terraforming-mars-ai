@@ -66,6 +66,7 @@ riconoscimento Miner.
 """
 
 import itertools
+from dataclasses import dataclass
 import copy
 import random
 from enum import Enum
@@ -76,10 +77,9 @@ from tm_sim.actions import (
     CARDS_PER_RESEARCH,
     HEAT_PER_TEMPERATURE,
     PATENT_PRICE,
-    PAY_NO_METALS,
-    PAY_NO_STEEL,
-    PAY_NO_TITANIUM,
     PAYMENT_CHOICES,
+    exact_metals,
+    parse_metals,
     STANDARD_PROJECT_COST,
     STARTING_HAND,
     Action,
@@ -100,6 +100,7 @@ from tm_sim.cards import (
     PendingChoice,
     Scaled,
     Tag,
+    pay_exact,
     pay_megacredits,
     pay_with_metals,
 )
@@ -166,7 +167,7 @@ _CLONE_KNOWN = set(_CLONE_SHALLOW_LISTS) | set(_CLONE_SETS) | {
     # valori semplici (numeri, testi, enum): si copiano da soli
     "setup", "draft", "drafting", "first_player", "current", "actions_this_turn",
     "last_placed_space", "keep_left", "bonus_play", "selling", "sold_this_action",
-    "move_count", "uid", "finished", "phase", "messages"}
+    "move_count", "uid", "finished", "phase", "messages", "forced_start", "min_start_cards"}
 _PLAYER_LISTS = ("hand", "played", "drafted", "draft_hand", "corporation_choices",
                  "prelude_choices", "preludes")
 
@@ -202,6 +203,19 @@ def _clone_state(state: GameState, share_board: bool = False) -> GameState:
     return new
 
 
+@dataclass(frozen=True)
+class StartingHand:
+    """La mano iniziale di un giocatore nella modalità "mani forzate": la
+    corporazione, i 2 preludi e le carte iniziali, tutti imposti (niente scelta)."""
+    corporation: str
+    preludes: tuple[str, ...]
+    cards: tuple[str, ...]
+
+    def describe(self) -> str:
+        return (f"{self.corporation} | preludi: {', '.join(self.preludes)} | "
+                f"carte: {', '.join(self.cards)}")
+
+
 class Setup(FastEnum):
     BEGINNER = "principiante"
     STANDARD = "standard"
@@ -227,7 +241,9 @@ class Game:
     def __init__(self, player_names: list[str], seed: int | None = None,
                  cards: list[Card] | None = None, setup: Setup = Setup.BEGINNER,
                  corporations: list[Corporation] | None = None,
-                 preludes: list[Card] | None = None, draft: bool = False):
+                 preludes: list[Card] | None = None, draft: bool = False,
+                 forced_start: bool = False, hands: dict[int, StartingHand] | None = None,
+                 min_start_cards: int = 0):
         """Crea una nuova partita.
 
         seed: con lo stesso seed il mazzo viene mescolato sempre allo stesso
@@ -237,6 +253,14 @@ class Game:
         setup: la variante di preparazione (vedi Setup).
         corporations, preludes: per i test, si possono imporre quelle in gioco.
         draft: True = variante con il draft nella fase di ricerca.
+        forced_start: "mani forzate". Ognuno riceve 1 corporazione, 2 preludi e 10
+              carte, senza scelta, e compra TUTTE le carte che può permettersi (con
+              PhoboLog, 23 M€, al massimo 7). Serve a misurare quanto vale una mano:
+              le carte arrivano a caso, non perché il bot le ha scelte.
+        hands: con forced_start, le mani imposte a certi posti (indice -> StartingHand);
+              gli altri posti ricevono una mano a caso.
+        min_start_cards: all'inizio si devono comprare ALMENO tante carte delle 10
+              (se i soldi bastano; 0 = regola normale, se ne comprano quante si vuole).
         """
         if not MIN_PLAYERS <= len(player_names) <= MAX_PLAYERS:
             raise ValueError(f"Servono da {MIN_PLAYERS} a {MAX_PLAYERS} giocatori")
@@ -245,6 +269,8 @@ class Game:
 
         self.setup = setup
         self.draft = draft
+        self.forced_start = forced_start
+        self.min_start_cards = min_start_cards
         self.drafting = False                 # draft in corso
         self._draft_picked: set[int] = set()  # chi ha già scelto in questo giro del draft
         self.card_log: list[tuple[str, str, str, int]] = []   # vedi sotto
@@ -307,12 +333,39 @@ class Game:
                     self.card_log.append((player.name, card.name, "offerta", 1))
                     self.card_log.append((player.name, card.name, "comprata", 1))
             self.phase = Phase.ACTION
+        elif forced_start:
+            self._deal_forced_hands(players, hands or {})
+            self.phase = Phase.SETUP
         else:
             for player in players:
                 player.corporation_choices = self._deal(self.corporation_deck, CORPORATIONS_DEALT)
                 player.prelude_choices = self._deal(self.prelude_deck, PRELUDES_DEALT)
                 player.drafted = self._draw(STARTING_HAND)
             self.phase = Phase.SETUP
+
+    def _deal_forced_hands(self, players: list[Player], hands: dict[int, StartingHand]) -> None:
+        """Mani forzate: prima si tolgono dai mazzi le mani imposte, poi gli altri
+        posti ricevono 1 corporazione, 2 preludi e 10 carte a caso."""
+        def take(deck: list, name: str):
+            for i, item in enumerate(deck):
+                if item.name == name:
+                    return deck.pop(i)
+            raise ValueError(f"{name} non è disponibile (già data a un altro posto?)")
+
+        fixed = {}
+        for index, hand in hands.items():
+            fixed[index] = ([take(self.corporation_deck, hand.corporation)],
+                            [take(self.prelude_deck, p) for p in hand.preludes],
+                            [take(self.deck, c) for c in hand.cards])
+        n_preludes = PRELUDES_KEPT if self.prelude_deck or any(h.preludes for h in hands.values()) else 0
+        for index, player in enumerate(players):
+            if index in fixed:
+                corp, preludes, cards = fixed[index]
+            else:
+                corp = self._deal(self.corporation_deck, 1)
+                preludes = self._deal(self.prelude_deck, n_preludes)
+                cards = self._draw(STARTING_HAND)
+            player.corporation_choices, player.prelude_choices, player.drafted = corp, preludes, cards
 
     # ------------------------------------------------------------------
     # Copia della partita (per i bot che "pensano avanti", come MCTS)
@@ -409,7 +462,7 @@ class Game:
         check=False salta il controllo "è una mossa legale?": serve alle simulazioni,
         dove il bot sceglie SEMPRE dalla lista di legal_actions() appena calcolata
         (ricalcolarla solo per controllare raddoppierebbe il lavoro)."""
-        if check and action not in self.legal_actions():
+        if check and action not in self.legal_actions() and not self._legal_exact_payment(action):
             raise ValueError(f"Azione non legale adesso: {action}")
         self.move_count += 1
 
@@ -573,22 +626,104 @@ class Game:
 
     def _payment_choices(self, player: Player, card: Card, cost: int, rules: PaymentRules,
                          microbes: int) -> list[str | None]:
-        """I modi sensati di pagare una carta (già verificato: con i metalli si può).
+        """I modi di pagare una carta (già verificato: si può pagare).
 
-        None = usa i metalli che servono. Le alternative compaiono solo se
-        cambiano davvero qualcosa e se te le puoi permettere.
+        Il regolamento lascia scegliere quanto acciaio e quanto titanio usare: None è
+        il modo "di solito" (i metalli che servono, senza sprecarne), poi ogni altra
+        quantità possibile come pagamento esatto ("metalli 1/2" = 1 acciaio e 2 titanio).
         """
-        choices: list[str | None] = [None]
         default = card.payment_for(player, cost, rules, microbes)
-        if not (default.steel or default.titanium):
-            return choices
-        options = [(PAY_NO_METALS, False, False)]
-        if default.steel and default.titanium:
-            options += [(PAY_NO_STEEL, False, True), (PAY_NO_TITANIUM, True, False)]
-        for label, steel, titanium in options:
-            if card.payment_for(player, cost, rules, microbes, steel, titanium) is not None:
-                choices.append(label)
+        if default is None or not (default.steel or default.titanium):
+            return [None]
+        return [None] + self._exact_choices(
+            player, cost, rules, Tag.BUILDING in card.tags, Tag.SPACE in card.tags, microbes,
+            (default.steel, default.titanium))
+
+    @staticmethod
+    def _exact_choices(player: Player, cost: int, rules: PaymentRules, can_steel: bool,
+                       can_titanium: bool, microbes: int, skip: tuple[int, int]) -> list[str]:
+        """Ogni (acciaio, titanio) con cui si può pagare `cost`, tranne `skip`."""
+        remaining = cost - min(microbes, cost // 2) * 2
+        steel_value, titanium_value = rules.steel_value, rules.titanium_value
+        max_steel = min(player.resources[Resource.STEEL] if can_steel else 0,
+                        -(-remaining // steel_value))
+        max_titanium = min(player.resources[Resource.TITANIUM] if can_titanium else 0,
+                           -(-remaining // titanium_value))
+        choices = []
+        for titanium in range(max_titanium, -1, -1):
+            for steel in range(max_steel, -1, -1):
+                if (steel, titanium) != skip and pay_exact(
+                        player, cost, rules, steel, titanium, can_steel, can_titanium,
+                        microbes) is not None:
+                    choices.append(exact_metals(steel, titanium))
         return choices
+
+    def card_payment(self, player: Player, card: Card, payment_choice: str | None,
+                     active: list[Card] | None = None) -> Payment | None:
+        """Come si paga una carta con quella scelta (anche un pagamento esatto)."""
+        if active is None:
+            active = player.active_cards()
+        cost = self.card_cost(player, card, active)
+        rules = self.rules_for_card(card, self.payment_rules(player, active))
+        microbes = self.payment_microbes(player, card, active)
+        exact = parse_metals(payment_choice)
+        if exact is not None:
+            return pay_exact(player, cost, rules, exact[0], exact[1], Tag.BUILDING in card.tags,
+                             Tag.SPACE in card.tags, microbes)
+        allow_steel, allow_titanium = PAYMENT_CHOICES[payment_choice]
+        return card.payment_for(player, cost, rules, microbes, allow_steel, allow_titanium)
+
+    def metal_payment_options(self, action: Action) -> list[tuple[Action, Payment]]:
+        """Tutti i modi di pagare con acciaio e titanio una carta (o l'azione di una
+        carta) che compare tra le mosse: per esempio, costo 10 e 3 titanio →
+        3 titanio + 1 M€, 2 titanio + 4 M€, 1 titanio + 7 M€, 10 M€. Prima quelli con
+        più titanio, poi più acciaio. Lista vuota se i metalli non c'entrano."""
+        player = self.current_player
+        if action.type is ActionType.PLAY_CARD:
+            card = next((c for c in player.hand if c.name == action.card), None)
+            if card is None:
+                return []
+            can_steel, can_titanium = Tag.BUILDING in card.tags, Tag.SPACE in card.tags
+
+            def payment(choice):
+                return self.card_payment(player, card, choice)
+        elif action.type is ActionType.CARD_ACTION:
+            card = next((c for c in player.played if c.name == action.card), None)
+            if card is None or not card.actions:
+                return []
+            alternative = card.actions[int(action.target)]
+            if not alternative.spend.get(Resource.MEGACREDITS):
+                return []
+            can_steel, can_titanium = alternative.can_use_steel, alternative.can_use_titanium
+
+            def payment(choice):
+                return self.action_payment(player, alternative, None, choice)
+        else:
+            return []
+        steel = player.resources[Resource.STEEL] if can_steel else 0
+        titanium = player.resources[Resource.TITANIUM] if can_titanium else 0
+        if not (steel or titanium):
+            return []
+        options = []
+        for t in range(titanium, -1, -1):
+            for s in range(steel, -1, -1):
+                choice = exact_metals(s, t)
+                paid = payment(choice)
+                if paid is not None:
+                    options.append((Action(action.type, action.card, target=action.target,
+                                           option=action.option, payment=choice), paid))
+        return options
+
+    def _legal_exact_payment(self, action: Action) -> bool:
+        """Una mossa con pagamento esatto è legale se lo è la stessa mossa pagata
+        "come d'abitudine" e quel pagamento esatto si può fare."""
+        if parse_metals(action.payment) is None or action.type not in (ActionType.PLAY_CARD,
+                                                                        ActionType.CARD_ACTION):
+            return False
+        base = Action(action.type, action.card, target=action.target, option=action.option)
+        if base not in self.legal_actions():
+            return False
+        return any(option == action for option, _ in self.metal_payment_options(base))
 
     def shortfall(self, player: Player, card: Card, active: list[Card] | None = None) -> int:
         """Quanti M€ mancano per pagare la carta (0 = te la puoi già permettere)."""
@@ -957,7 +1092,16 @@ class Game:
         player = self.current_player
         if self.drafting:
             return [Action(ActionType.DRAFT_CARD, c.name) for c in player.draft_hand]
+        if self.forced_start and self.phase is Phase.SETUP:
+            return self._forced_buy_choices(player)
         return self._buy_choices(player)
+
+    def _forced_buy_choices(self, player: Player) -> list[Action]:
+        """Mani forzate: si comprano tutte le carte iniziali. Se i soldi non bastano
+        (solo PhoboLog), quante più se ne può: si sceglie solo quali lasciare."""
+        names = [c.name for c in player.drafted]
+        k = min(len(names), player.resources[Resource.MEGACREDITS] // CARD_PRICE)
+        return [Action(ActionType.BUY_CARDS, cards=group) for group in itertools.combinations(names, k)]
 
     def _buy_choices(self, player: Player) -> list[Action]:
         """Tutte le carte pescate si guardano INSIEME e si decide in un colpo solo
@@ -965,11 +1109,17 @@ class Game:
         (con 10 carte fino a 1024 gruppi, con 4 carte 16)."""
         names = [c.name for c in player.drafted]
         affordable = player.resources[Resource.MEGACREDITS] // CARD_PRICE
+        most = min(len(names), affordable)
+        least = min(self._start_minimum(), most)
         actions = []
-        for k in range(min(len(names), affordable) + 1):
+        for k in range(least, most + 1):
             for group in itertools.combinations(names, k):
                 actions.append(Action(ActionType.BUY_CARDS, cards=group))
         return actions
+
+    def _start_minimum(self) -> int:
+        """Quante carte bisogna comprare almeno in questo acquisto (solo all'inizio)."""
+        return self.min_start_cards if self.phase is Phase.SETUP else 0
 
     def _buy_one_choices(self, player: Player) -> list[Action]:
         """Durante un'azione (Business Network): una sola carta, comprala o scartala."""
@@ -986,6 +1136,10 @@ class Game:
             raise ValueError(f"Carte non disponibili: {action.cards}")
         if len(chosen) * CARD_PRICE > player.resources[Resource.MEGACREDITS]:
             raise ValueError("Non hai abbastanza M€ per comprare tutte queste carte")
+        least = min(self._start_minimum(), len(player.drafted),
+                    player.resources[Resource.MEGACREDITS] // CARD_PRICE)
+        if len(chosen) < least:
+            raise ValueError(f"All'inizio devi comprare almeno {least} carte")
         for card in player.drafted:
             self._log(player, card, "offerta")
             if card.name in chosen:
@@ -995,6 +1149,11 @@ class Game:
             else:
                 self.discard_pile.append(card)
         player.drafted = []
+        if self.forced_start and self.phase is Phase.SETUP:
+            # La mano iniziale, da ricordare: il bot cerca di giocarla tutta, e le
+            # statistiche delle mani forzate misurano proprio lei.
+            player.starting_hand = tuple(action.cards)
+            player.starting_preludes = tuple(p.name for p in player.preludes)
 
     # ------------------------------------------------------------------
     # Vendita di brevetti
@@ -1324,11 +1483,7 @@ class Game:
         card = next(c for c in player.hand if c.name == card_name)
 
         active = player.active_cards()
-        allow_steel, allow_titanium = PAYMENT_CHOICES[payment_choice]
-        payment = card.payment_for(player, self.card_cost(player, card, active),
-                                   self.rules_for_card(card, self.payment_rules(player, active)),
-                                   self.payment_microbes(player, card, active),
-                                   allow_steel, allow_titanium)
+        payment = self.card_payment(player, card, payment_choice, active)
         self._spend_payment(player, payment, card, active)
         self._payment_triggers(player, card.cost)
         player.next_card_discount = player.next_card_leeway = 0   # valevano solo per questa
@@ -1402,11 +1557,13 @@ class Game:
         for index, alternative in enumerate(card.actions):
             if not self._can_use_alternative(player, card, alternative, rules):
                 continue
-            payments = [None]
+            payments: list[str | None] = [None]
             default = self.action_payment(player, alternative, rules)
-            if (default and (default.steel or default.titanium)
-                    and self.action_payment(player, alternative, rules, PAY_NO_METALS)):
-                payments.append(PAY_NO_METALS)
+            if default and (default.steel or default.titanium):
+                payments += self._exact_choices(
+                    player, alternative.spend.get(Resource.MEGACREDITS, 0), rules,
+                    alternative.can_use_steel, alternative.can_use_titanium, 0,
+                    (default.steel, default.titanium))
             for option in self._alternative_choices(player, card, alternative):
                 for payment in payments:
                     result.append(Action(ActionType.CARD_ACTION, card.name,
@@ -1417,6 +1574,11 @@ class Game:
                        rules: PaymentRules | None = None,
                        payment_choice: str | None = None) -> Payment | None:
         """Come pagare la parte in M€ di un'azione (anche con metalli, se permesso)."""
+        exact = parse_metals(payment_choice)
+        if exact is not None:
+            return pay_exact(player, alternative.spend.get(Resource.MEGACREDITS, 0),
+                             rules or self.payment_rules(player), exact[0], exact[1],
+                             alternative.can_use_steel, alternative.can_use_titanium)
         allow_steel, allow_titanium = PAYMENT_CHOICES[payment_choice]
         return pay_with_metals(player, alternative.spend.get(Resource.MEGACREDITS, 0),
                                rules or self.payment_rules(player),

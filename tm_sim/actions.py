@@ -91,6 +91,25 @@ PAY_NO_METALS = "senza metalli"
 PAY_NO_STEEL = "senza acciaio"
 PAY_NO_TITANIUM = "senza titanio"
 # scelta -> (si può usare l'acciaio?, si può usare il titanio?)
+# Pagamento ESATTO (per il giocatore umano): quanto acciaio e quanto titanio usare,
+# per esempio "metalli 0/2" = niente acciaio, 2 titanio, il resto in M€. Il
+# regolamento lascia scegliere liberamente; i bot usano le scelte qui sotto (più
+# poche, più veloci), il motore accetta anche queste (vedi Game.metal_payment_options).
+METALS_PREFIX = "metalli "
+
+
+def exact_metals(steel: int, titanium: int) -> str:
+    return f"{METALS_PREFIX}{steel}/{titanium}"
+
+
+def parse_metals(choice: str | None) -> tuple[int, int] | None:
+    """(acciaio, titanio) di un pagamento esatto; None per le altre scelte."""
+    if not choice or not choice.startswith(METALS_PREFIX):
+        return None
+    steel, _, titanium = choice[len(METALS_PREFIX):].partition("/")
+    return int(steel), int(titanium)
+
+
 PAYMENT_CHOICES: dict[str | None, tuple[bool, bool]] = {
     None: (True, True),
     PAY_NO_METALS: (False, False),

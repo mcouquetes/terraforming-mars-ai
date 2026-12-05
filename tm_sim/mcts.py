@@ -43,6 +43,21 @@ di più. È un'opzione (smart=True): MISURATO faccia a faccia contro la division
 parti uguali (200 partite a specchio), -0,58 ± 1,55 punti, cioè nessun vantaggio;
 per questo il predefinito resta la divisione in parti uguali.
 
+CON LA FUNZIONE DI VALORE (model=...)
+Con un modello di valore.py le simulazioni non devono più arrivare a fine
+generazione per poter dare un giudizio: il modello guarda la situazione e prevede
+come finirà la partita (punti miei meno la media degli avversari). Allora:
+- ogni simulazione fa la mossa, lascia rispondere gli avversari per `depth`
+  decisioni vere (predefinito: un giro del tavolo) e chiede al modello;
+- simulazioni corte = molte di più nello stesso tempo;
+- le previsioni si fanno tutte insieme alla fine (una sola chiamata al modello);
+- se la partita finisce durante la simulazione, conta il risultato vero.
+Rispetto al bot valore (che guarda solo la situazione subito dopo la mossa),
+l'MCTS vede anche come rispondono gli avversari e con quali carte potrebbero
+farlo (i rimescolamenti). MISURATO con un modello di prova (5 giocatori, faccia a
+faccia contro 4 bot valore, 120 distribuzioni): -0,09 ± 0,47, nessuna differenza
+dimostrata, a un costo circa 30 volte maggiore. Da rimisurare con modelli migliori.
+
 Il bot pensa solo alle decisioni importanti della fase azioni; le scelte minori
 (dove piazzare una tessera, chi attaccare, cosa comprare) le lascia al bot a regole.
 """
@@ -52,10 +67,11 @@ from __future__ import annotations
 import math
 import random
 import statistics
+from pathlib import Path
 
 from tm_sim import heuristics as h
 from tm_sim.actions import Action
-from tm_sim.bots import Bot, RuleBot
+from tm_sim.bots import Bot, RuleBot, top_candidates
 from tm_sim.game import Game, Phase
 from tm_sim.state import Player, Resource
 
@@ -113,6 +129,14 @@ class MCTSBot(Bot):
                  distacco: più è basso, meno simulazioni alle mosse stimate scarse).
     prune_z:     prudenza nello scartare (2 = scarta solo se peggiore "al 95%").
     equivalence: punti sotto cui due mosse sono "praticamente uguali" (ci si ferma).
+    model:       un modello di valore.py (file o "già caricato"): giudica le
+                 simulazioni al posto della stima a regole (vedi in cima al file).
+    depth:       con il modello, quante decisioni vere giocare dopo la mossa prima
+                 di chiedere al modello (predefinito: quanti sono i giocatori, cioè
+                 un giro del tavolo; 0 = subito dopo la mossa).
+    rule_weight: con il modello, quanto conta ANCHE il giudizio delle regole sulla
+                 mossa (come nel bot valore; predefinito ½; 0 = solo le simulazioni).
+                 Senza modello non si usa.
     Le altre opzioni (card_power, random_corporation...) vanno al bot a regole
     che usa per le candidate, per le scelte minori e per giocare le simulazioni.
     """
@@ -122,7 +146,8 @@ class MCTSBot(Bot):
 
     def __init__(self, seed: int | None = None, simulations: int = 30, candidates: int = 5,
                  smart: bool = False, prior_temperature: float = 8.0, prune_z: float = 2.0,
-                 equivalence: float = 1.0,
+                 equivalence: float = 1.0, model=None, depth: int | None = None,
+                 rule_weight: float = 0.5,
                  **rule_options):
         self.rng = random.Random(seed)
         self.rules = RuleBot(seed, **rule_options)
@@ -135,6 +160,13 @@ class MCTSBot(Bot):
         self.prior_temperature = prior_temperature
         self.prune_z = prune_z
         self.equivalence = equivalence
+        self.model = None
+        if model is not None:
+            from tm_sim.value import _single_thread, load_model, prepare
+            self.model = load_model(model) if isinstance(model, (str, Path)) else prepare(model)
+            _single_thread()
+        self.depth = depth
+        self.rule_weight = rule_weight
         self.searches = 0                  # quante decisioni ha "pensato" (statistica)
         self.simulations_used = 0          # quante simulazioni ha giocato (statistica)
 
@@ -148,7 +180,7 @@ class MCTSBot(Bot):
         best_rule_score = self.rules.score(game, player, ranked[0])
         if best_rule_score >= self.ALWAYS_TAKE:
             return ranked[0]
-        candidates = ranked[:self.candidates]
+        candidates = top_candidates(ranked, self.candidates)
         if len(candidates) == 1:
             return candidates[0]
         self.searches += 1
@@ -168,11 +200,13 @@ class MCTSBot(Bot):
     def _search(self, game: Game, player: Player, candidates: list[Action]) -> Action:
         worlds = max(1, self.simulations // len(candidates))      # rimescolamenti per candidata
         seeds = [self.rng.randrange(10 ** 9) for _ in range(worlds)]
-        means = []
-        for action in candidates:
-            total = sum(self._simulate(game, player, action, seed) for seed in seeds)
-            means.append(total / worlds)
+        means = [statistics.fmean(self._simulate_many(game, player, action, seeds))
+                 for action in candidates]
         self.simulations_used += worlds * len(candidates)
+        if self.model is not None and self.rule_weight:
+            vp = h.vp_value(game)
+            means = [m + self.rule_weight * self.rules.score(game, player, a) / vp
+                     for m, a in zip(means, candidates)]
         # A parità, vince la candidata che il bot a regole preferiva (è la prima).
         best = max(range(len(candidates)), key=lambda k: (means[k], -k))
         return candidates[best]
@@ -194,9 +228,9 @@ class MCTSBot(Bot):
             nonlocal budget
             while len(seeds) < n:
                 seeds.append(self.rng.randrange(10 ** 9))
-            for seed in seeds[len(results[k]):n]:
-                results[k].append(self._simulate(game, player, candidates[k], seed))
-                budget -= 1
+            todo = seeds[len(results[k]):n]
+            results[k].extend(self._simulate_many(game, player, candidates[k], todo))
+            budget -= len(todo)
 
         # 1) Primo giro: metà del budget, divisa secondo il prior (il bot a regole).
         best_prior = max(priors)
@@ -258,20 +292,71 @@ class MCTSBot(Bot):
         return sorted(keep), settled
 
     def _simulate(self, game: Game, player: Player, action: Action, seed: int) -> float:
-        """Una simulazione: copia, rimescola il nascosto (sempre allo stesso modo per lo
-        stesso seed), fa la mossa, gioca fino a fine generazione e valuta."""
+        return self._simulate_many(game, player, action, [seed])[0]
+
+    def _simulate_many(self, game: Game, player: Player, action: Action,
+                       seeds: list[int]) -> list[float]:
+        """Una simulazione per seed. Senza modello: valutazione a regole a fine
+        generazione. Con il modello: le situazioni finali si giudicano tutte insieme."""
+        if self.model is None:
+            return [evaluate(*self._rollout(game, player, action, seed)) for seed in seeds]
+        from tm_sim.features import features
+        from tm_sim.value import predict
+        values: list[float | None] = []
+        rows = []
+        for seed in seeds:
+            sim, me = self._rollout(game, player, action, seed)
+            if sim.is_over():
+                values.append(final_margin(sim, me))      # risultato vero
+            else:
+                values.append(None)
+                rows.append(features(sim, me, self.rules))
+        if rows:
+            predictions = iter(predict(self.model, rows))
+            values = [float(next(predictions)) if v is None else v for v in values]
+        return values
+
+    def _rollout(self, game: Game, player: Player, action: Action, seed: int) -> tuple[Game, Player]:
+        """Copia, rimescola il nascosto (sempre allo stesso modo per lo stesso seed),
+        fa la mossa e gioca il seguito con il bot a regole per tutti."""
         sim = game.clone()
         me = sim.state.players[game.state.players.index(player)]
         world = random.Random(seed)
         determinize(sim, me, world)
         self.rollout_bot.rng = random.Random(seed + 1)
-        # La generazione si legge PRIMA della mossa: se la mossa stessa chiude la
-        # generazione (per esempio "passa" quando l'avversario ha già passato), la
-        # simulazione deve fermarsi lì, come per le altre candidate. Altrimenti si
-        # giocherebbe una generazione in più e le valutazioni non sarebbero confrontabili.
-        generation = sim.state.generation
-        sim.apply(action, check=False)
         bot = self.rollout_bot
-        while not sim.is_over() and sim.state.generation == generation:
+        if self.model is None:
+            # La generazione si legge PRIMA della mossa: se la mossa stessa chiude la
+            # generazione (per esempio "passa" quando l'avversario ha già passato), la
+            # simulazione deve fermarsi lì, come per le altre candidate. Altrimenti si
+            # giocherebbe una generazione in più e le valutazioni non sarebbero confrontabili.
+            generation = sim.state.generation
+            sim.apply(action, check=False)
+            while not sim.is_over() and sim.state.generation == generation:
+                sim.apply(bot.choose(sim, sim.legal_actions()), check=False)
+            return sim, me
+        # Con il modello: `depth` decisioni vere dopo la mossa, poi ci si ferma alla
+        # prima situazione "da decisione vera" (come quelle su cui il modello ha
+        # imparato: niente tessere a metà o scelte in sospeso).
+        depth = len(sim.state.players) if self.depth is None else self.depth
+        sim.apply(action, check=False)
+        decisions = 0
+        for _ in range(ROLLOUT_LIMIT):
+            if sim.is_over():
+                break
+            if self._worth_thinking(sim):
+                if decisions >= depth:
+                    break
+                decisions += 1
             sim.apply(bot.choose(sim, sim.legal_actions()), check=False)
-        return evaluate(sim, me)
+        return sim, me
+
+
+ROLLOUT_LIMIT = 2000        # mosse al massimo in una simulazione (sicurezza)
+
+
+def final_margin(game: Game, player: Player) -> float:
+    """A partita finita: i miei punti meno la media degli avversari (la stessa
+    misura che il modello di valore impara a prevedere)."""
+    others = [game.score(p) for p in game.state.players if p is not player]
+    return game.score(player) - sum(others) / len(others)

@@ -14,6 +14,8 @@ Uso (dalla cartella del progetto):
     python tools/ab_test.py 2000 --senza-draft               # partite senza draft (predefinito: con)
     python tools/ab_test.py 100 --a-bot mcts                 # il bot MCTS contro il bot a regole
     python tools/ab_test.py 100 --a-bot mcts --a simulations=64 candidates=6
+    python tools/ab_test.py 200 --a-bot valore --a model=risultati/valore/... card_power=ultime
+    python tools/ab_test.py 1000 --giocatori 5 --a-bot piani --a card_power=ultime --b card_power=ultime
 
 Le opzioni sono quelle di RuleBot (tm_sim/bots.py): milestone_race, sell_patents,
 smart_payment, combo_patience, combo_hope, potential_patience, card_power...
@@ -42,10 +44,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from simulate import play_game  # noqa: E402
-from tm_sim.bots import RuleBot, corrections_potential_weight, load_corrections, load_pairs  # noqa: E402
+from tm_sim.bots import RuleBot, corrections_potential_weight, load_corrections, load_pairs, load_phase_corrections  # noqa: E402
 from tm_sim.mcts import MCTSBot  # noqa: E402
+from tm_sim.plans import PlanBot  # noqa: E402
+from tm_sim.value import ValueBot  # noqa: E402
 
-BOT_KINDS = {"regole": RuleBot, "mcts": MCTSBot}
+BOT_KINDS = {"regole": RuleBot, "mcts": MCTSBot, "valore": ValueBot, "piani": PlanBot}
 from tm_sim.card_power import resolve_corrections  # noqa: E402
 from tm_sim.parallel import choose_processes, run_in_parallel, split_seeds  # noqa: E402
 
@@ -53,7 +57,9 @@ from tm_sim.parallel import choose_processes, run_in_parallel, split_seeds  # no
 def parse_options(texts: list[str]) -> dict:
     """["potential_patience=1.0", "sell_patents=False"] -> dizionario di opzioni per RuleBot."""
     allowed = (set(inspect.signature(RuleBot).parameters)
-               | set(inspect.signature(MCTSBot).parameters)) - {"seed", "rule_options"}
+               | set(inspect.signature(MCTSBot).parameters)
+               | set(inspect.signature(ValueBot).parameters)
+               | set(inspect.signature(PlanBot).parameters)) - {"seed", "rule_options", "options"}
     options = {}
     for text in texts:
         name, _, raw = text.partition("=")
@@ -61,8 +67,8 @@ def parse_options(texts: list[str]) -> dict:
             raise SystemExit(f"Opzione sconosciuta: {name}. Possibili: {', '.join(sorted(allowed))}")
         if raw in ("True", "False"):
             value = raw == "True"
-        elif name == "card_power":
-            value = raw                      # nome di un file: lo carica RuleBot
+        elif name in ("card_power", "model"):
+            value = raw                      # nome di un file: lo caricano i bot
         else:
             value = float(raw) if "." in raw else int(raw)
         options[name] = value
@@ -129,11 +135,17 @@ def main() -> None:
     args = parser.parse_args()
 
     a_options, b_options = parse_options(args.a), parse_options(args.b)
+    for options in (a_options, b_options):        # "ultimo" -> il modello più recente di valore.py
+        if options.get("model") == "ultimo":
+            from tm_sim.value import resolve_model
+            options["model"] = str(resolve_model("ultimo", args.giocatori, args.draft))
+            print(f"Modello: {options['model']}")
     for options in (a_options, b_options):        # "ultime" o un file -> le correzioni
         if isinstance(options.get("card_power"), str):
             path = resolve_corrections(options["card_power"], args.giocatori, args.draft)
             options["card_power"] = load_corrections(path)
             options.setdefault("pair_power", load_pairs(path))      # le accoppiate verificate
+            options.setdefault("phase_power", load_phase_corrections(path))   # gli scostamenti per fase
             # Le correzioni valgono con il peso del potenziale con cui sono state imparate.
             options.setdefault("potential_weight", corrections_potential_weight(path) or 0.0)
             print(f"Correzioni: {path}")
@@ -141,7 +153,8 @@ def main() -> None:
     processes = choose_processes(args.processi)
     def describe(options: dict) -> str:
         shown = {k: (f"{len(v)} correzioni" if k == "card_power" else
-                     f"{len(v)} accoppiate" if k == "pair_power" else v) for k, v in options.items()}
+                     f"{len(v)} accoppiate" if k == "pair_power" else
+                     f"{len(v)} carte con fasi" if k == "phase_power" else v) for k, v in options.items()}
         return str(shown) if shown else "(standard)"
 
     print(f"A [{args.a_bot}] {describe(a_options)} contro B [{args.b_bot}] {describe(b_options)}")

@@ -108,6 +108,9 @@ class Player:
     # Memoria dei tag in gioco (vedi tag_count): si ricalcola solo quando entra in
     # gioco una carta nuova o cambia la corporazione. Il dizionario non si modifica
     # mai, si sostituisce: così anche le copie della partita restano corrette.
+    # Mani forzate (Game(forced_start=True)): le carte e i preludi ricevuti all'inizio.
+    starting_hand: tuple = ()
+    starting_preludes: tuple = ()
     _tag_key: tuple | None = field(default=None, repr=False, compare=False)
     _tag_totals: dict = field(default_factory=dict, repr=False, compare=False)
 

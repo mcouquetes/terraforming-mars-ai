@@ -27,7 +27,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from tm_sim.actions import PAYMENT_CHOICES, ActionType
+from tm_sim.actions import ActionType
 from tm_sim.board import Bonus, Space, SpaceType, TilePlacement, TileType, as_placement, is_city
 from tm_sim.card_effects import CARD_TRIGGERS, SPECIAL_ACTIONS, copyable_production
 from tm_sim.card_list import ALL_CARDS
@@ -409,12 +409,7 @@ def payment_cost(game: Game, player: Player, payment: Payment) -> float:
 
 def card_play_value(game: Game, player: Player, card: Card, payment_choice: str | None) -> float:
     """Valore di giocare la carta adesso, pagando in quel modo."""
-    allow_steel, allow_titanium = PAYMENT_CHOICES[payment_choice]
-    active = player.active_cards()
-    payment = card.payment_for(player, game.card_cost(player, card, active),
-                               game.payment_rules(player, active),
-                               game.payment_microbes(player, card, active),
-                               allow_steel, allow_titanium)
+    payment = game.card_payment(player, card, payment_choice)
     if payment is None:
         return card_net_value(game, player, card)
     return current_card_value(game, player, card) - payment_cost(game, player, payment)
@@ -1044,7 +1039,11 @@ def _compute_sell_plan(game: Game, player: Player) -> tuple[list[str], float] | 
     best: tuple[list[str], float] | None = None
     if candidates:
         keep = {c.name: keep_value(game, player, c) for c in hand}
-        junk = sorted((c for c in hand if keep[c.name] < USELESS_CARD),
+        # Mani forzate: le carte della mano iniziale non si vendono, a meno che non
+        # si possano proprio più giocare (valore 0). Il giocatore deve usarle.
+        start = set(player.starting_hand)
+        junk = sorted((c for c in hand if keep[c.name] < USELESS_CARD
+                       and (c.name not in start or keep[c.name] == 0)),
                       key=lambda c: keep[c.name])
         for target, missing, net in candidates:
             sellable = [c for c in junk if c is not target]
